@@ -5,6 +5,17 @@
   </div>
 } @else {
   <app-navbar />
+  @if (!pwa.online()) {
+  <div class="pwa-banner pwa-offline" role="status">
+    📡 Estás sin conexión. Podés consultar la cartelera cacheada, pero las compras están deshabilitadas.
+  </div>
+}
+@if (pwa.actualizacionDisponible()) {
+  <div class="pwa-banner pwa-update" role="status">
+    <span>✨ Nueva versión de cityNema disponible.</span>
+    <button type="button" class="btn btn-primary" (click)="pwa.aplicarActualizacion()">Actualizar ahora</button>
+  </div>
+}
   <router-outlet />
 }
 <app-toast-container />

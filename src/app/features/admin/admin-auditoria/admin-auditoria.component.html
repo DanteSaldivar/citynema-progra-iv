@@ -1,0 +1,123 @@
+<section class="auditoria-page">
+    <header class="page-header">
+        <div>
+            <h2>Log de Auditoría</h2>
+            <p class="text-muted">
+                Registro de actividad de administradores y empleados (horario Argentina).
+            </p>
+        </div>
+    </header>
+
+    <!-- Filtros simples por perfil y fecha -->
+    <div class="filtros-card">
+        <div class="roles-tabs" role="tablist" aria-label="Filtrar por tipo de actor">
+            <button type="button" role="tab" class="btn-chip" [class.activo]="filtroRol() === 'todos'"
+                [attr.aria-selected]="filtroRol() === 'todos'" [disabled]="cargando()"
+                (click)="seleccionarRol('todos')">
+                Todos
+            </button>
+            <button type="button" role="tab" class="btn-chip" [class.activo]="filtroRol() === 'admin'"
+                [attr.aria-selected]="filtroRol() === 'admin'" [disabled]="cargando()"
+                (click)="seleccionarRol('admin')">
+                Administradores
+            </button>
+            <button type="button" role="tab" class="btn-chip" [class.activo]="filtroRol() === 'empleado'"
+                [attr.aria-selected]="filtroRol() === 'empleado'" [disabled]="cargando()"
+                (click)="seleccionarRol('empleado')">
+                Empleados
+            </button>
+        </div>
+
+        <div class="filtros-fechas-row">
+            <div class="campo">
+                <label for="filtro-actor">Buscar persona (nombre o email)</label>
+                <input id="filtro-actor" type="search" class="input-ctrl" placeholder="Ej. Dante..."
+                    [ngModel]="filtroActor()" (ngModelChange)="filtroActor.set($event)"
+                    (keyup.enter)="aplicarFiltros()" />
+            </div>
+
+            <label class="checkbox-inline">
+                <input type="checkbox" [ngModel]="usarFiltroFechas()" (ngModelChange)="usarFiltroFechas.set($event)" />
+                <span>Filtrar por fecha (AR)</span>
+            </label>
+
+            @if (usarFiltroFechas()) {
+            <div class="fechas-selectores">
+                <div class="campo-fecha">
+                    <label>Desde</label>
+                    <app-fecha-hora-select [mostrarHora]="false" [valorInicial]="fechaInicialDesde()"
+                        (valorCambio)="onDesdeCambio($event)" />
+                </div>
+
+                <div class="campo-fecha">
+                    <label>Hasta</label>
+                    <app-fecha-hora-select [mostrarHora]="false" [valorInicial]="fechaInicialHasta()"
+                        (valorCambio)="onHastaCambio($event)" />
+                </div>
+            </div>
+            }
+
+            <div class="filtros-botones">
+                <button type="button" class="btn-sec" [disabled]="cargando()" (click)="limpiarFiltros()">
+                    Limpiar
+                </button>
+                <button type="button" class="btn-pri" [disabled]="cargando()" (click)="aplicarFiltros()">
+                    {{ cargando() ? 'Buscando...' : 'Aplicar' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (cargando()) {
+    <div class="estado-box">Cargando registros de auditoría...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-error" role="alert">{{ errorCarga() }}</div>
+    } @else if (items().length === 0) {
+    <div class="estado-box">
+        No se encontraron eventos de auditoría para el filtro seleccionado.
+    </div>
+    } @else {
+    <div class="tabla-wrap">
+        <table class="tabla-admin">
+            <thead>
+                <tr>
+                    <th>Fecha y hora (AR)</th>
+                    <th>Persona</th>
+                    <th>Perfil</th>
+                    <th>Acción</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (item of items(); track item.id) {
+                <tr>
+                    <td class="nowrap">{{ item.fechaHoraAR }} hs</td>
+                    <td><strong>{{ item.actorNombre }}</strong></td>
+                    <td class="nowrap">
+                        <span class="badge-rol">{{ item.actorRolEtiqueta }}</span>
+                    </td>
+                    <td>{{ item.accionEtiqueta }}</td>
+                    <td>{{ item.resumenDetalle }}</td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="paginacion-bar">
+        <span class="text-muted">
+            Mostrando {{ items().length }} de {{ totalRegistros() }} eventos registrados
+        </span>
+        <div class="pag-btns">
+            <button type="button" class="btn-sm" [disabled]="pagina() <= 1" (click)="cambiarPagina(pagina() - 1)">
+                Anterior
+            </button>
+            <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+            <button type="button" class="btn-sm" [disabled]="pagina() >= totalPaginas()"
+                (click)="cambiarPagina(pagina() + 1)">
+                Siguiente
+            </button>
+        </div>
+    </div>
+    }
+</section>

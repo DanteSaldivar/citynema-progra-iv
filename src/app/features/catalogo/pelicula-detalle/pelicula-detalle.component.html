@@ -43,7 +43,29 @@
     <!-- COLUMNA DERECHA: Sinopsis, Géneros, Reseñas y Funciones -->
     <main class="right-col">
         <h1 class="movie-title">{{ peli.titulo }}</h1>
+        @if (ventanaPreventa(); as prev) {
+        <div class="preventa-banner-row">
+            @if (prev.esPreventa) {
+            <span class="badge-preventa">
+                🎟️ Preventa activa{{ prev.porcentajeDescuento > 0 ? ' · ' + prev.porcentajeDescuento + '% OFF' : '' }}
+                ({{ prev.diasRestantes === 1 ? 'último día' : 'quedan ' + prev.diasRestantes + ' días' }})
+            </span>
+            } @else if (esEstrenoFuturo()) {
+            <span class="badge-estreno">Estreno el {{ fechaEstrenoCorta() }}</span>
+            @if (prev.estado === 'antes_de_apertura' && fechaAperturaPreventaCorta(); as apertura) {
+            <span class="text-muted">Preventa habilita el {{ apertura }}</span>
+            }
+            }
 
+            @if (esEstrenoFuturo() && auth.estaAutenticado()) {
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="guardandoAlertaEstreno()"
+                (click)="toggleAlertaEstreno()">
+                {{ guardandoAlertaEstreno() ? 'Guardando...' : (tieneAlertaEstreno() ? '✓ Aviso activado (Quitar)' :
+                '🔔Avisarme') }}
+            </button>
+            }
+        </div>
+        }
         <section class="info-section">
             <h2 class="section-subtitle">Sinopsis</h2>
             <p class="sinopsis-text">{{ peli.sinopsis }}</p>
@@ -61,9 +83,8 @@
 
         <hr class="divider" />
 
-        <!-- Reseñas visibles antes de elegir función (solo lectura; alta/edición va en Bloque 8) -->
-        <!-- TODO (Bloque 8 - RF-RES-01/02): Incorporar formulario de alta y edición de reseña para usuarios que asistieron -->
-        <section class="resenias-section">
+        <!-- RF-RES-01 / RF-RES-02 / RF-RES-03: Reseñas, alta/edición/borrado y promedio en vivo -->
+        <section class="resenias-section" id="resenias">
             <div class="resenias-header">
                 <h2 class="section-subtitle">
                     Reseñas del público
@@ -72,6 +93,81 @@
                     }
                 </h2>
             </div>
+
+            <!-- Bloque de reseña propia para usuarios autenticados -->
+            @if (auth.estaAutenticado()) {
+            @if (resenaPropia(); as propia) {
+            @if (!editandoResena()) {
+            <div class="mi-resenia-card">
+                <div class="resenia-top">
+                    <strong>Tu reseña · ⭐ {{ propia.puntaje }}/5</strong>
+                    <div class="mi-resenia-acciones">
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="iniciarEdicionResena()">
+                            Editar
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" [disabled]="eliminandoResena()"
+                            (click)="confirmarEliminarResena()">
+                            {{ eliminandoResena() ? 'Eliminando...' : 'Eliminar' }}
+                        </button>
+                    </div>
+                </div>
+                @if (propia.comentario) {
+                <p class="resenia-comentario">{{ propia.comentario }}</p>
+                }
+            </div>
+            }
+            }
+
+            @if (puedeResenar() && editandoResena()) {
+            <form class="resenia-form-card" [formGroup]="formResena" (ngSubmit)="enviarResena()">
+                <h3>{{ resenaPropia() ? 'Editar tu reseña' : 'Contanos qué te pareció la película' }}</h3>
+
+                <div class="estrellas-field">
+                    <span id="label-estrellas" class="meta-label">Tu puntuación *</span>
+                    <div class="estrellas-grupo" role="radiogroup" aria-labelledby="label-estrellas">
+                        @for (estrella of estrellasOpciones; track estrella) {
+                        <button type="button" class="estrella-btn" role="radio"
+                            [attr.aria-checked]="formResena.controls.puntaje.value === estrella"
+                            [attr.aria-label]="estrella + (estrella === 1 ? ' estrella' : ' estrellas')"
+                            [class.activa]="estrella <= (estrellaHover() || formResena.controls.puntaje.value)"
+                            (mouseenter)="estrellaHover.set(estrella)" (mouseleave)="estrellaHover.set(0)"
+                            (click)="seleccionarPuntaje(estrella)" (keydown)="manejarTecladoEstrella($event, estrella)">
+                            ★
+                        </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="comentario-header">
+                        <label for="comentario-resena">Comentario corto (opcional)</label>
+                        <small class="contador-caracteres" [class.limite]="comentarioLength() >= limiteComentario">
+                            {{ comentarioLength() }}/{{ limiteComentario }}
+                        </small>
+                    </div>
+                    <textarea id="comentario-resena" rows="3" class="input-control" [maxlength]="limiteComentario"
+                        placeholder="Escribí una opinión breve sobre la película..."
+                        formControlName="comentario"></textarea>
+                </div>
+
+                <div class="form-resena-acciones">
+                    <button type="submit" class="btn btn-primary"
+                        [disabled]="guardandoResena() || formResena.controls.puntaje.value < 1">
+                        {{ guardandoResena() ? 'Guardando...' : (resenaPropia() ? 'Guardar cambios' : 'Publicar reseña')
+                        }}
+                    </button>
+                    @if (resenaPropia()) {
+                    <button type="button" class="btn btn-secondary" [disabled]="guardandoResena()"
+                        (click)="cancelarEdicionResena()">
+                        Cancelar
+                    </button>
+                    }
+                </div>
+            </form>
+            } @else if (!puedeResenar() && motivoNoResena()) {
+            <p class="aviso-no-resena" role="note">{{ motivoNoResena() }}</p>
+            }
+            }
 
             @if (listaResenas().length === 0) {
             <p class="text-muted">Todavía no hay reseñas para esta película.</p>
@@ -128,12 +224,50 @@
                             <span class="formato">
                                 {{ funcion.formato }} | {{ etiquetaIdioma(funcion.idioma) }}
                             </span>
-                            <span class="precio">{{ funcion.precio_base | currency:'ARS':'symbol-narrow':'1.0-0'
-                                }}</span>
+                            <div class="precio-bloque">
+                                @if (esFuncionEnPreventa(funcion.inicio) && (ventanaPreventa()?.porcentajeDescuento ??
+                                0) > 0) {
+                                <span class="precio-tachado">{{ funcion.precio_base |
+                                    currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                                <span class="precio precio-preventa">{{ precioFuncionVisible(funcion.precio_base,
+                                    funcion.inicio) | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                                } @else {
+                                <span class="precio">{{ funcion.precio_base | currency:'ARS':'symbol-narrow':'1.0-0'
+                                    }}</span>
+                                }
+                            </div>
                         </div>
-                        <button type="button" class="btn btn-primary btn-comprar" (click)="comprar(funcion.id)">
-                            Elegir butacas
-                        </button>
+                        <div class="funcion-acciones-col">
+                            @if (cargandoDisponibilidad()) {
+                            <button type="button" class="btn btn-secondary btn-sm" disabled>
+                                Verificando...
+                            </button>
+                            } @else if (funcionesAgotadasMap()[funcion.id]) {
+                            <span class="badge-agotada">Agotada</span>
+                            @if (auth.estaAutenticado()) {
+                            @if (misListasEsperaMap()[funcion.id]) {
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                [disabled]="procesandoEsperaFuncionId() === funcion.id"
+                                (click)="salirEsperaDesdeFicha(funcion.id)">
+                                ✓ En espera (Salir)
+                            </button>
+                            } @else {
+                            <button type="button" class="btn btn-primary btn-sm"
+                                [disabled]="procesandoEsperaFuncionId() === funcion.id"
+                                (click)="anotarseEsperaDesdeFicha(funcion.id)">
+                                Anotarme en lista de espera
+                            </button>
+                            }
+                            } @else {
+                            <small class="text-muted">Iniciá sesión para lista de espera</small>
+                            }
+                            } @else {
+                            <button type="button" class="btn btn-primary btn-comprar"
+                                [disabled]="ventanaPreventa()?.bloqueada" (click)="comprar(funcion.id)">
+                                {{ ventanaPreventa()?.bloqueada ? 'Preventa aún cerrada' : 'Elegir butacas' }}
+                            </button>
+                            }
+                        </div>
                     </div>
                     }
                 </div>

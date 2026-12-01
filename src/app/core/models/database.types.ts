@@ -28,6 +28,8 @@ export type TipoNotificacion =
   | 'funcion_cancelada'
   | 'turno_lista_espera'
   | 'general';
+export type EstadoPropuestaPelicula = 'pendiente' | 'aceptada' | 'rechazada';
+export type EstadoListaEspera = 'esperando' | 'notificado' | 'comprado' | 'vencido' | 'cancelado';
 
 export interface Profile {
   id: string;
@@ -39,9 +41,44 @@ export interface Profile {
   color_ojos: string | null;
   dias_vacaciones: number | null;
   rol: RolUsuario;
+  rol_id: string | null;
   avatar_url: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface RolPersonalizado {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  created_at: string;
+}
+
+export interface RolPermiso {
+  rol_id: string;
+  permiso: string;
+}
+
+export interface PropuestaPelicula {
+  id: string;
+  user_id: string;
+  titulo: string;
+  descripcion: string | null;
+  motivo: string;
+  estado: EstadoPropuestaPelicula;
+  resuelta_por: string | null;
+  resuelta_at: string | null;
+  created_at: string;
+}
+
+export interface ListaEsperaItem {
+  id: string;
+  funcion_id: string;
+  user_id: string;
+  estado: EstadoListaEspera;
+  notificado_at: string | null;
+  expira_at: string | null;
+  created_at: string;
 }
 
 export interface Sala {
@@ -193,6 +230,7 @@ export interface Orden {
   candy_estado: EstadoCandy | null;
   candy_entregado_at: string | null;
   candy_entregado_por: string | null;
+  reembolso_manual: boolean;
   pagada_at: string | null;
   cancelada_at: string | null;
   created_at: string;
@@ -328,5 +366,11 @@ export interface Notificacion {
   created_at: string;
 }
 
-// Alias de compatibilidad si algún servicio existente importaba Perfil
+export interface ResultadoCancelarFuncionRpc {
+  ordenes_afectadas: number;
+  usuarios_acreditados: number;
+  monto_total_acreditado: number;
+  ordenes_manuales: number;
+}
+
 export type Perfil = Profile;

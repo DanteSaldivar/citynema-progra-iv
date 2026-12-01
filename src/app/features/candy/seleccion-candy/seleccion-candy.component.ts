@@ -5,7 +5,7 @@ import { CategoriaProducto, Producto } from '../../../core/models/database.types
 import { FuncionesService } from '../../../core/services/funciones.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CarritoService } from '../../compra/carrito.service';
-import { CandyCatalogoService, ComboPublico } from '../../admin/admin-catalogo.service';
+import { CandyCatalogoService, ComboPublico } from '../../admin/services/admin-catalogo.service';
 
 @Component({
   imports: [CurrencyPipe, RouterLink],

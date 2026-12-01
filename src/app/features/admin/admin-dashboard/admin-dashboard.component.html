@@ -1,68 +1,278 @@
-<div class="admin-container">
-    <div class="dashboard-header">
-        <h2>Panel de Control Directivo</h2>
-        <div class="actions">
-            <button class="btn btn-secondary" (click)="exportarPDF()">📄 Exportar PDF</button>
-            <button class="btn btn-secondary" (click)="exportarExcel()">📊 Exportar Excel</button>
+<section class="reportes-page">
+    <header class="page-header">
+        <div>
+            <h2>Reportes de Facturación y Métricas</h2>
+            <p class="text-muted">
+                Ingresos diarios, entradas vendidas, películas más vistas y ranking de Candy Bar (horario Argentina).
+            </p>
+            <p class="criterio-nota">
+                <strong>Criterio de facturación:</strong> se contabiliza el <em>total efectivamente abonado</em>
+                en órdenes pagadas (excluye órdenes canceladas, bajas lógicas y el crédito de cuenta reutilizado).
+            </p>
+        </div>
+
+        <div class="export-actions">
+            <button type="button" class="btn-sec" [disabled]="cargando() || filas().length === 0"
+                (click)="exportarExcelCSV()">
+                Exportar Excel (CSV)
+            </button>
+            <button type="button" class="btn-pri" [disabled]="cargando() || filas().length === 0"
+                (click)="exportarPDF()">
+                Exportar PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- Filtro por rango de fechas sin datepicker nativo (RNF-03) -->
+    <div class="filtros-card">
+        @for (ver of [selectoresVersion()]; track ver) {
+        <div class="filtros-fechas">
+            <div class="campo-fecha">
+                <label>Desde (AR) — {{ formatearDia(desdeYMD()) }}</label>
+                <app-fecha-hora-select [mostrarHora]="false" [valorInicial]="fechaInicialDesde()"
+                    (valorCambio)="onDesdeCambio($event)" />
+            </div>
+
+            <div class="campo-fecha">
+                <label>Hasta (AR) — {{ formatearDia(hastaYMD()) }}</label>
+                <app-fecha-hora-select [mostrarHora]="false" [valorInicial]="fechaInicialHasta()"
+                    (valorCambio)="onHastaCambio($event)" />
+            </div>
+
+            <div class="acciones-filtro">
+                <button type="button" class="btn-pri" [disabled]="cargando()" (click)="consultarFacturacion()">
+                    {{ cargando() ? 'Consultando...' : 'Aplicar rango' }}
+                </button>
+            </div>
+        </div>
+        }
+
+        <div class="atajos-rango" role="group" aria-label="Atajos de período">
+            <button type="button" class="btn-chip" [disabled]="cargando()" (click)="seleccionarAtajo(0)">
+                Hoy
+            </button>
+            <button type="button" class="btn-chip" [disabled]="cargando()" (click)="seleccionarAtajo(6)">
+                Últimos 7 días
+            </button>
+            <button type="button" class="btn-chip" [disabled]="cargando()" (click)="seleccionarAtajo(29)">
+                Últimos 30 días
+            </button>
         </div>
     </div>
 
     @if (cargando()) {
-    <div class="text-center mt-lg">
-        <p>Cargando métricas del sistema...</p>
-    </div>
+    <div class="estado-box">Calculando facturación del período...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-error" role="alert">{{ errorCarga() }}</div>
     } @else {
-
-    <!-- KPIs Principales -->
+    <!-- 2 Tarjetas resumen del rango -->
     <div class="kpi-grid">
-        <div class="card kpi-card">
-            <h3>Facturación (Hoy)</h3>
-            <p class="kpi-value text-primary">${{ datos().facturacionDiaria | number:'1.2-2' }}</p>
-        </div>
-        <div class="card kpi-card">
-            <h3>Entradas Vendidas (Hoy)</h3>
-            <p class="kpi-value">{{ datos().entradasVendidas }}</p>
-        </div>
-        <div class="card kpi-card">
-            <h3>Candy Estrella</h3>
-            <p class="kpi-value star-item">{{ datos().topCandy[0]?.nombre || 'Sin datos' }}</p>
-            <small>{{ datos().topCandy[0]?.cantidad || 0 }} unidades históricas</small>
-        </div>
+        <article class="kpi-card">
+            <span class="kpi-label">Total facturado</span>
+            <strong class="kpi-valor">
+                {{ resumen().totalFacturado | currency:'ARS':'symbol-narrow':'1.0-2' }}
+            </strong>
+            <small class="kpi-sub">
+                Entradas: {{ resumen().totalEntradas | currency:'ARS':'symbol-narrow':'1.0-0' }} ·
+                Candy: {{ resumen().totalCandy | currency:'ARS':'symbol-narrow':'1.0-0' }}
+            </small>
+        </article>
+
+        <article class="kpi-card">
+            <span class="kpi-label">Entradas vendidas</span>
+            <strong class="kpi-valor">{{ resumen().entradasVendidas }}</strong>
+            <small class="kpi-sub">En {{ resumen().cantidadOrdenes }} orden(es) pagada(s)</small>
+        </article>
     </div>
 
-    <div class="dashboard-grid">
-        <!-- Gráfico de Películas Más Vistas -->
-        <div class="card chart-section">
-            <h3>Top Películas (Mes Actual)</h3>
-            <div class="css-bar-chart">
-                @for (peli of datos().topPeliculas; track peli.titulo) {
-                <div class="bar-row">
-                    <span class="bar-label">{{ peli.titulo }}</span>
-                    <div class="bar-track">
-                        <div class="bar-fill" [style.width.%]="calcularPorcentaje(peli.vistas)"></div>
-                    </div>
-                    <span class="bar-number">{{ peli.vistas }}</span>
-                </div>
-                }
-                @if (datos().topPeliculas.length === 0) {
-                <p class="text-muted">No hay ventas registradas este mes.</p>
-                }
-            </div>
-        </div>
+    @if (!hayVentasEnRango()) {
+    <div class="aviso-sin-ventas">
+        No se registraron ventas pagadas entre el {{ formatearDia(desdeYMD()) }} y el
+        {{ formatearDia(hastaYMD()) }}. Se listan todos los días del período en cero.
+    </div>
+    }
 
-        <!-- Log de Actividad (Auditoría) -->
-        <div class="card audit-section">
-            <h3>Registro de Actividad</h3>
-            <ul class="audit-list">
-                @for (log of datos().auditoria; track log.id) {
-                <li class="audit-item">
-                    <span class="time">{{ log.created_at | date:'dd/MM HH:mm' }}</span>
-                    <span class="badge">{{ log.accion }}</span>
-                    <span class="user">{{ log.profiles?.email || 'Sistema' }}</span>
-                </li>
+    <!-- Tabla diaria paginada -->
+    <div class="tabla-wrap">
+        <table class="tabla-admin">
+            <thead>
+                <tr>
+                    <th>Fecha (AR)</th>
+                    <th class="num">Entradas vendidas</th>
+                    <th class="num">Facturación entradas</th>
+                    <th class="num">Facturación candy</th>
+                    <th class="num">Total del día</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (fila of filasPaginadas(); track fila.fechaYMD) {
+                <tr [class.fila-cero]="fila.facturacionTotal === 0 && fila.entradasVendidas === 0">
+                    <td class="nowrap"><strong>{{ formatearDia(fila.fechaYMD) }}</strong></td>
+                    <td class="num">{{ fila.entradasVendidas }}</td>
+                    <td class="num">
+                        {{ fila.facturacionEntradas | currency:'ARS':'symbol-narrow':'1.0-2' }}
+                    </td>
+                    <td class="num">
+                        {{ fila.facturacionCandy | currency:'ARS':'symbol-narrow':'1.0-2' }}
+                    </td>
+                    <td class="num">
+                        <strong>{{ fila.facturacionTotal | currency:'ARS':'symbol-narrow':'1.0-2' }}</strong>
+                    </td>
+                </tr>
                 }
-            </ul>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><strong>Total del período ({{ filas().length }} días)</strong></td>
+                    <td class="num"><strong>{{ resumen().entradasVendidas }}</strong></td>
+                    <td class="num">
+                        <strong>{{ resumen().totalEntradas | currency:'ARS':'symbol-narrow':'1.0-2' }}</strong>
+                    </td>
+                    <td class="num">
+                        <strong>{{ resumen().totalCandy | currency:'ARS':'symbol-narrow':'1.0-2' }}</strong>
+                    </td>
+                    <td class="num">
+                        <strong>{{ resumen().totalFacturado | currency:'ARS':'symbol-narrow':'1.0-2' }}</strong>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if (totalPaginas() > 1) {
+    <div class="paginacion-bar">
+        <span class="text-muted">
+            Mostrando {{ filasPaginadas().length }} de {{ filas().length }} días
+        </span>
+        <div class="pag-btns">
+            <button type="button" class="btn-sm" [disabled]="pagina() <= 1" (click)="cambiarPagina(pagina() - 1)">
+                Anterior
+            </button>
+            <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+            <button type="button" class="btn-sm" [disabled]="pagina() >= totalPaginas()"
+                (click)="cambiarPagina(pagina() + 1)">
+                Siguiente
+            </button>
         </div>
     </div>
     }
-</div>
+    }
+
+    <!-- ANALÍTICA VISUAL: Películas más vistas (RF-REP-03) + Candy Bar más vendido (RF-REP-04) -->
+    <div class="analitica-grid">
+        <!-- Gráfico Top 5 Películas más vistas (entradas usadas) -->
+        <section class="panel-analitica" aria-labelledby="titulo-top-peliculas">
+            <header class="panel-analitica-header">
+                <div>
+                    <h3 id="titulo-top-peliculas">Películas más vistas (Top 5)</h3>
+                    <small class="text-muted">
+                        Criterio: entradas efectivamente validadas en sala (estado <em>usada</em>).
+                    </small>
+                </div>
+
+                <div class="periodo-tabs" role="tablist" aria-label="Período de películas más vistas">
+                    <button type="button" role="tab" class="tab-btn"
+                        [attr.aria-selected]="periodoPeliculas() === 'semana'"
+                        [class.activo]="periodoPeliculas() === 'semana'" [disabled]="cargandoPeliculas()"
+                        (click)="cambiarPeriodoPeliculas('semana')">
+                        Semana (7d)
+                    </button>
+                    <button type="button" role="tab" class="tab-btn" [attr.aria-selected]="periodoPeliculas() === 'mes'"
+                        [class.activo]="periodoPeliculas() === 'mes'" [disabled]="cargandoPeliculas()"
+                        (click)="cambiarPeriodoPeliculas('mes')">
+                        Mes (30d)
+                    </button>
+                </div>
+            </header>
+
+            @if (cargandoPeliculas()) {
+            <div class="estado-box">Cargando ranking de películas...</div>
+            } @else if (errorPeliculas()) {
+            <div class="estado-error" role="alert">{{ errorPeliculas() }}</div>
+            } @else if (topPeliculas().length === 0) {
+            <div class="aviso-sin-ventas">
+                No hay entradas validadas (usadas) en {{ periodoPeliculas() === 'semana' ? 'los últimos 7 días' : 'los
+                últimos 30 días' }}.
+            </div>
+            } @else {
+            <div class="chart-container">
+                <canvas #canvasPeliculas role="img"
+                    [attr.aria-label]="'Gráfico de barras de películas más vistas en ' + (periodoPeliculas() === 'semana' ? 'la última semana' : 'el último mes')"></canvas>
+            </div>
+
+            <table class="tabla-accesible" aria-label="Detalle tabular de películas más vistas">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Película</th>
+                        <th class="num">Entradas vistas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (p of topPeliculas(); track p.peliculaId; let i = $index) {
+                    <tr>
+                        <td> {{ i + 1 }}</td>
+                        <td>{{ p.titulo }}</td>
+                        <td class="num"><strong>{{ p.entradasVistas }}</strong></td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+            }
+        </section>
+
+        <!-- Gráfico + Ranking Candy Bar más vendido (RF-REP-04) -->
+        <section class="panel-analitica" aria-labelledby="titulo-top-candy">
+            <header class="panel-analitica-header">
+                <div>
+                    <h3 id="titulo-top-candy">Candy Bar más vendido</h3>
+                    <small class="text-muted">
+                        Criterio: unidades individuales vendidas en órdenes pagadas (excluye combos y bajas).
+                    </small>
+                </div>
+            </header>
+
+            @if (cargandoCandy()) {
+            <div class="estado-box">Cargando ranking de Candy Bar...</div>
+            } @else if (errorCandy()) {
+            <div class="estado-error" role="alert">{{ errorCandy() }}</div>
+            } @else if (topCandy().length === 0) {
+            <div class="aviso-sin-ventas">Todavía no hay ventas registradas de productos de Candy Bar.</div>
+            } @else {
+            @if (productoCandyEstrella(); as estrella) {
+            <div class="candy-destacado">
+                <span class="candy-badge">Producto #1</span>
+                <strong>{{ estrella.nombre }}</strong>
+                <span>{{ estrella.unidadesVendidas }} unidad(es) vendida(s)</span>
+            </div>
+            }
+
+            <div class="chart-container">
+                <canvas #canvasCandy role="img"
+                    aria-label="Gráfico de barras horizontales de productos de Candy Bar más vendidos"></canvas>
+            </div>
+
+            <table class="tabla-accesible" aria-label="Detalle tabular de productos de Candy Bar más vendidos">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Producto</th>
+                        <th class="num">Unidades</th>
+                        <th class="num">Recaudación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (prod of topCandy(); track prod.productoId; let i = $index) {
+                    <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ prod.nombre }}</td>
+                        <td class="num"><strong>{{ prod.unidadesVendidas }}</strong></td>
+                        <td class="num">{{ prod.recaudacionBruta | currency:'ARS':'symbol-narrow':'1.0-0' }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+            }
+        </section>
+    </div>
+</section>

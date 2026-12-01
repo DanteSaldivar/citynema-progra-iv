@@ -1,14 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import { EstadoFuncion, FormatoFuncion, Funcion, IdiomaFuncion, Pelicula, Sala,
-} from '../../../app/core/models/database.types';
-import { SupabaseService } from '../../../app/core/supabase.service';
-import { FuncionesService } from '../../../app/core/services/funciones.service';
-import { AuditService } from '../../../app/core/services/audit.service';
-import { ESTADOS_FUNCION } from '../../../app/core/models/constantes';
-import { Result, fail, ok } from '../../../app/core/utils/result';
-import { traducirError } from '../../../app/core/utils/errores';
-import { construirTimestamptzAR, finDelDiaAR, inicioDelDiaAR,} from '../../../app/core/utils/fechas';
-import { ItemPrevisualizacionRecurrente, listarFechasCandidatas, simularAsignacionLote, sumarDiasCivilYMD, } from './admin-funciones/funciones-recurrentes.helper';
+import { EstadoFuncion, FormatoFuncion, Funcion, IdiomaFuncion, Pelicula, ResultadoCancelarFuncionRpc, Sala, } from '../../../../app/core/models/database.types';
+import { SupabaseService } from '../../../../app/core/supabase.service';
+import { FuncionesService } from '../../../../app/core/services/funciones.service';
+import { AuditService } from '../../../../app/core/services/audit.service';
+import { ACCIONES_AUDITORIA, ESTADOS_ENTRADA, ESTADOS_FUNCION, ESTADOS_ORDEN } from '../../../../app/core/models/constantes';
+import { Result, fail, ok } from '../../../../app/core/utils/result';
+import { traducirError } from '../../../../app/core/utils/errores';
+import { construirTimestamptzAR, finDelDiaAR, inicioDelDiaAR } from '../../../../app/core/utils/fechas';
+import { ItemPrevisualizacionRecurrente, listarFechasCandidatas, simularAsignacionLote, sumarDiasCivilYMD, } from './../admin-funciones/funciones-recurrentes.helper';
 
 export { sumarDiasCivilYMD };
 export type { ItemPrevisualizacionRecurrente };
@@ -36,6 +35,23 @@ export interface PaginaFuncionesAdmin {
 export interface ResultadoLoteFunciones {
   creadas: Funcion[];
   omitidas: ItemPrevisualizacionRecurrente[];
+}
+
+export interface ImpactoCancelacionFuncion {
+  cantidadOrdenes: number;
+  cantidadEntradas: number;
+  montoTotalAcreditar: number;
+  ordenesAnonimas: number;
+  tieneEntradasUsadas: boolean;
+}
+
+export interface ReembolsoManualItem {
+  id: string;
+  numero: number;
+  nombre_invitado: string | null;
+  email_invitado: string | null;
+  total: number;
+  cancelada_at: string | null;
 }
 
 const MAX_SEMANAS_RECURRENTE = 8;
@@ -227,7 +243,7 @@ export class AdminFuncionesService {
         creadas.push(creada);
 
         await this.audit.registrar({
-          accion: 'crear_funcion',
+          accion: ACCIONES_AUDITORIA.CREAR_FUNCION,
           entidad: 'funciones',
           entidad_id: creada.id,
           datos_despues: { modo: 'recurrente', pelicula_id: params.peliculaId, sala_id: salaReal.id, inicio: creada.inicio },
@@ -303,7 +319,7 @@ export class AdminFuncionesService {
     if (errUpd || !actualizada) return fail(traducirError(errUpd));
 
     await this.audit.registrar({
-      accion: 'editar_precio_funcion',
+      accion: ACCIONES_AUDITORIA.EDITAR_PRECIO_FUNCION,
       entidad: 'funciones',
       entidad_id: funcionId,
       datos_antes: { precio_base: anterior.precio_base },
@@ -313,36 +329,87 @@ export class AdminFuncionesService {
     return ok(actualizada as Funcion);
   }
 
-  async cancelarFuncionSiSinEntradas(funcionId: string): Promise<Result<Funcion>> {
-    const { count, error: errEntradas } = await this.supabase.client
-      .from('entradas')
-      .select('*', { count: 'exact', head: true })
-      .eq('funcion_id', funcionId);
-
-    if (errEntradas) return fail(traducirError(errEntradas));
-    if ((count ?? 0) > 0) {
-      return fail(
-        `No se puede desactivar esta función porque ya tiene ${count} entrada(s) vendida(s).`
-      );
-    }
-
-    const { data: actualizada, error: errUpd } = await this.supabase.client
-      .from('funciones')
-      .update({ estado: ESTADOS_FUNCION.CANCELADA })
-      .eq('id', funcionId)
-      .select('*')
-      .single();
-
-    if (errUpd || !actualizada) return fail(traducirError(errUpd));
-
-    await this.audit.registrar({
-      accion: 'desactivar_funcion',
-      entidad: 'funciones',
-      entidad_id: funcionId,
-      datos_antes: { estado: ESTADOS_FUNCION.PROGRAMADA },
-      datos_despues: { estado: ESTADOS_FUNCION.CANCELADA },
+  /**
+   * RF-CFN-01 / RF-CFN-02: Calcula en solo lectura el impacto previo de cancelar una función
+   * (cantidad de órdenes pagadas, entradas válidas, monto a acreditar a usuarios registrados y anónimos).
+   */
+  async calcularImpactoCancelacion(funcionId: string): Promise<Result<ImpactoCancelacionFuncion>> {
+    const { data, error } = await this.supabase.client.rpc('previsualizar_cancelacion_funcion', {
+      p_funcion_id: funcionId,
     });
 
-    return ok(actualizada as Funcion);
+    if (error || !data) {
+      return fail(traducirError(error));
+    }
+
+    return ok(data as ImpactoCancelacionFuncion);
   }
+
+  /**
+   * RF-CFN-01 / RF-CFN-06 / RF-CFN-08 / RN-X5:
+   * Ejecuta la función RPC atómica cancelar_funcion(p_funcion_id).
+   */
+  async cancelarFuncionCompleta(funcionId: string): Promise<Result<ResultadoCancelarFuncionRpc>> {
+    const { data, error } = await this.supabase.client.rpc('cancelar_funcion', {
+      p_funcion_id: funcionId,
+    });
+
+    if (error || !data) {
+      return fail(traducirError(error));
+    }
+
+    return ok(data as ResultadoCancelarFuncionRpc);
+  }
+
+  /**
+   * Lista órdenes de compradores anónimos marcadas con reembolso_manual = true
+   * tras la cancelación de una función.
+   */
+  async listarReembolsosManualesPendientes(): Promise<Result<ReembolsoManualItem[]>> {
+    const { data, error } = await this.supabase.client
+      .from('ordenes')
+      .select('id, numero, nombre_invitado, email_invitado, total, cancelada_at')
+      .eq('reembolso_manual', true)
+      .order('cancelada_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: true });
+
+    if (error) {
+      return fail(traducirError(error));
+    }
+
+    return ok((data ?? []) as ReembolsoManualItem[]);
+  }
+
+  /**
+   * Marca un reembolso manual de compra anónima como resuelto (reembolso_manual = false)
+   * y deja registro en audit_log.
+   */
+  async resolverReembolsoManual(orden: ReembolsoManualItem): Promise<Result<void>> {
+    const { error } = await this.supabase.client
+      .from('ordenes')
+      .update({ reembolso_manual: false })
+      .eq('id', orden.id)
+      .eq('reembolso_manual', true);
+
+    if (error) {
+      return fail(traducirError(error));
+    }
+
+    await this.audit.registrar({
+      accion: ACCIONES_AUDITORIA.RESOLVER_REEMBOLSO_MANUAL,
+      entidad: 'ordenes',
+      entidad_id: orden.id,
+      datos_antes: {
+        numero: orden.numero,
+        email_invitado: orden.email_invitado,
+        total: orden.total,
+        reembolso_manual: true,
+      },
+      datos_despues: {
+        reembolso_manual: false,
+      },
+    });
+
+    return ok(undefined);
+  } 
 }

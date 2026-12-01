@@ -1,0 +1,169 @@
+<section class="admin-recompensas-page">
+    <header class="page-header">
+        <div>
+            <h1>Gestión de recompensas</h1>
+            <p class="subtitle">Configurá los beneficios canjeables por puntos de fidelización.</p>
+        </div>
+        <button type="button" class="btn btn-primary" (click)="abrirCrear()">
+            + Nueva recompensa
+        </button>
+    </header>
+
+    <!-- Filtros -->
+    <div class="card filtros-bar">
+        <div class="filtro-grupo">
+            <label for="filtro_tipo">Tipo</label>
+            <select id="filtro_tipo" class="input-control" [value]="filtroTipo()"
+                (change)="cambiarFiltroTipo($any($event.target).value)">
+                <option value="todos">Todos los tipos</option>
+                @for (op of tiposOpciones; track op.valor) {
+                <option [value]="op.valor">{{ op.etiqueta }}</option>
+                }
+            </select>
+        </div>
+
+        <div class="filtro-grupo">
+            <label for="filtro_estado">Estado</label>
+            <select id="filtro_estado" class="input-control" [value]="filtroEstado()"
+                (change)="cambiarFiltroEstado($any($event.target).value)">
+                <option value="todas">Todas</option>
+                <option value="activas">Solo activas</option>
+                <option value="inactivas">Solo inactivas</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Formulario Crear / Editar -->
+    @if (mostrarFormulario()) {
+    <form class="card form-recompensa" [formGroup]="form" (ngSubmit)="guardar()">
+        <h3>{{ editandoItem() ? 'Editar recompensa' : 'Nueva recompensa' }}</h3>
+
+        <p class="nota-canjes">
+            ℹ️ Modificar el costo en puntos aplica únicamente a nuevos canjes; los vales ya canjeados conservan el costo
+            con el que fueron emitidos.
+        </p>
+
+        <div class="form-grid">
+            <div class="campo">
+                <label for="rec_tipo">Tipo de recompensa</label>
+                <select id="rec_tipo" class="input-control" formControlName="tipo" (change)="alCambiarTipoFormulario()">
+                    @for (op of tiposOpciones; track op.valor) {
+                    <option [value]="op.valor">{{ op.etiqueta }}</option>
+                    }
+                </select>
+            </div>
+
+            @if (form.controls.tipo.value === tiposRecompensa.PRODUCTO) {
+            <div class="campo">
+                <label for="rec_producto">Producto de Candy Bar (activo)</label>
+                <select id="rec_producto" class="input-control" formControlName="producto_id">
+                    <option value="">Seleccioná un producto...</option>
+                    @for (prod of productosActivos(); track prod.id) {
+                    <option [value]="prod.id">
+                        {{ prod.nombre }} ({{ prod.precio | currency:'ARS':'symbol-narrow':'1.0-0' }})
+                    </option>
+                    }
+                </select>
+            </div>
+            }
+
+            <div class="campo campo-full">
+                <label for="rec_desc">Descripción visible al cliente</label>
+                <input id="rec_desc" type="text" class="input-control" formControlName="descripcion"
+                    placeholder="Ej: Entrada 2D general (500 pts) o Pochoclo grande (150 pts)" />
+            </div>
+
+            <div class="campo">
+                <label for="rec_costo">Costo en puntos (entero &gt; 0)</label>
+                <input id="rec_costo" type="number" min="1" step="1" class="input-control"
+                    formControlName="costo_puntos" placeholder="Ej: 500" />
+            </div>
+
+            <div class="campo campo-check">
+                <label class="check-label">
+                    <input type="checkbox" formControlName="activa" />
+                    <span>Recompensa activa para canje</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn btn-outline" [disabled]="guardando()" (click)="cerrarFormulario()">
+                Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="guardando() || form.invalid">
+                {{ guardando() ? 'Guardando...' : 'Guardar recompensa' }}
+            </button>
+        </div>
+    </form>
+    }
+
+    <!-- Listado -->
+    @if (cargando()) {
+    <div class="card estado-box" role="status">Cargando recompensas...</div>
+    } @else if (errorCarga()) {
+    <div class="card estado-box error" role="alert">
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="btn btn-primary mt-sm" (click)="cargarRecompensas()">Reintentar</button>
+    </div>
+    } @else if (recompensas().length === 0) {
+    <div class="card estado-box">
+        <p>No hay recompensas que coincidan con los filtros seleccionados.</p>
+    </div>
+    } @else {
+    <div class="recompensas-lista">
+        @for (item of recompensas(); track item.id) {
+        <article class="card recompensa-card" [class.inactiva]="!item.activa">
+            <div class="rec-info">
+                <div class="rec-badges">
+                    <span class="badge">{{ etiquetasTipo[item.tipo] }}</span>
+                    <span class="badge" [class.badge-ok]="item.activa" [class.badge-off]="!item.activa">
+                        {{ item.activa ? 'Activa' : 'Inactiva' }}
+                    </span>
+                    <span class="small-desc">{{ item.cantidadCanjes }} canje(s) realizados</span>
+                </div>
+
+                <h3>{{ item.descripcion }}</h3>
+
+                @if (item.tipo === tiposRecompensa.PRODUCTO) {
+                <p class="small-desc">
+                    Producto asociado: <strong>{{ item.productoNombre ?? 'No especificado' }}</strong>
+                    @if (item.productoActivo === false) {
+                    <span class="text-warning"> (producto inactivo)</span>
+                    }
+                </p>
+                }
+            </div>
+
+            <div class="rec-derecha">
+                <strong class="costo-pts">{{ item.costo_puntos }} pts</strong>
+                <div class="rec-acciones">
+                    <button type="button" class="btn btn-sm btn-outline" (click)="abrirEditar(item)">
+                        Editar
+                    </button>
+                    <button type="button" class="btn btn-sm" [class.btn-outline]="item.activa"
+                        [class.btn-primary]="!item.activa" [disabled]="togglingId() === item.id"
+                        (click)="toggleEstado(item)">
+                        {{ togglingId() === item.id ? 'Actualizando...' : item.activa ? 'Desactivar' : 'Activar' }}
+                    </button>
+                </div>
+            </div>
+        </article>
+        }
+    </div>
+
+    @if (totalPaginas() > 1) {
+    <nav class="paginacion" aria-label="Paginación de recompensas">
+        <button type="button" class="btn btn-sm btn-outline" [disabled]="pagina() <= 1"
+            (click)="cambiarPagina(pagina() - 1)">
+            Anterior
+        </button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" class="btn btn-sm btn-outline" [disabled]="pagina() >= totalPaginas()"
+            (click)="cambiarPagina(pagina() + 1)">
+            Siguiente
+        </button>
+    </nav>
+    }
+    }
+</section>

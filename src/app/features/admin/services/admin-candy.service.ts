@@ -1,11 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { CategoriaProducto, Combo, ComboItem, Producto,
-} from '../../../app/core/models/database.types';
-import { ESTADOS_FUNCION } from '../../../app/core/models/constantes';
-import { AuditService } from '../../../app/core/services/audit.service';
-import { SupabaseService } from '../../../app/core/supabase.service';
-import { traducirError } from '../../../app/core/utils/errores';
-import { Result, fail, ok } from '../../../app/core/utils/result';
+import { CategoriaProducto, Combo, ComboItem, Producto, } from '../../../../app/core/models/database.types';
+import { ESTADOS_FUNCION } from '../../../../app/core/models/constantes';
+import { AuditService } from '../../../../app/core/services/audit.service';
+import { SupabaseService } from '../../../../app/core/supabase.service';
+import { traducirError } from '../../../../app/core/utils/errores';
+import { Result, fail, ok } from '../../../../app/core/utils/result';
 
 export interface ProductoAdminItem extends Producto {
   categoria_nombre: string;

@@ -1,0 +1,28 @@
+.offline-page {
+    width: calc(100% - 1.5rem);
+    max-width: 520px;
+    margin: 2.5rem auto;
+}
+
+.offline-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    text-align: center;
+}
+
+.offline-icon {
+    font-size: 2.5rem;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.offline-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}

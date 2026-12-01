@@ -1,76 +1,57 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { CuentaService } from '../cuenta.service';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { SliderComponent } from '../../../shared/utilidades/slider/slider.component';
-import { ModalComponent } from '../../../shared/utilidades/modal/modal.component';
+import { formatearFecha } from '../../../core/utils/fechas';
+
+export interface PeliculaVistaItem {
+  id: string;
+  titulo: string;
+  poster_url: string | null;
+  ultima_fecha: string;
+  calificacion: number;
+  comentario: string;
+  tieneResena: boolean;
+}
 
 @Component({
-  imports: [CommonModule, FormsModule, SliderComponent, ModalComponent],
+  imports: [RouterLink],
   selector: 'app-mis-peliculas',
   styleUrl: './mis-peliculas.component.css',
   templateUrl: './mis-peliculas.component.html',
 })
 export class MisPeliculasComponent implements OnInit {
+  private readonly cuentaService = inject(CuentaService);
+  private readonly router = inject(Router);
 
-  private cuentaService = inject(CuentaService);
+  readonly peliculas = signal<PeliculaVistaItem[]>([]);
+  readonly cargando = signal<boolean>(true);
+  readonly errorCarga = signal<string | null>(null);
 
-  peliculas = signal<any[]>([]);
-  cargando = signal(true);
-  guardando = signal<string | null>(null);
-
-  mostrarModalResena = false;
-  estadoModalResena: 'exito' | 'error' = 'exito';
-  mensajeModalResena = '';
-
-  ngOnInit() {
-    this.cargarHistorial();
+  ngOnInit(): void {
+    void this.cargarHistorial();
   }
 
-  async cargarHistorial() {
+  async cargarHistorial(): Promise<void> {
+    this.cargando.set(true);
+    this.errorCarga.set(null);
     try {
       const data = await this.cuentaService.getMisPeliculasVistas();
       this.peliculas.set(data);
-    } catch (e) {
-      console.error(e);
+    } catch (e: unknown) {
+      this.errorCarga.set(e instanceof Error ? e.message : 'No se pudo cargar tu historial de películas.');
     } finally {
       this.cargando.set(false);
     }
   }
 
-  seleccionarEstrella(peli: any, puntaje: number) {
-    peli.calificacion = puntaje;
-    this.peliculas.set([...this.peliculas()]);
+  formatearFechaAR(iso: string): string {
+    return formatearFecha(iso);
   }
 
-  async enviarResena(peli: any) {
-    if (!peli.calificacion || this.guardando() !== null) return;
-
-    this.guardando.set(peli.id);
-
-    try {
-      await this.cuentaService.guardarResena(
-        peli.id,
-        peli.calificacion,
-        peli.comentario
-      );
-
-      this.estadoModalResena = 'exito';
-      this.mensajeModalResena = '¡Gracias por compartir tu opinión!';
-
-    } catch (e: any) {
-      this.estadoModalResena = 'error';
-      this.mensajeModalResena =
-        e.message || 'No se pudo guardar tu reseña. Intentá nuevamente.';
-
-    } finally {
-      this.guardando.set(null);
-      this.mostrarModalResena = true;
-    }
+  abrirFormularioResena(peliculaId: string): void {
+    void this.router.navigate(['/pelicula', peliculaId], {
+      queryParams: { editarResena: '1' },
+      fragment: 'resenias',
+    });
   }
-
-  cerrarModalResena() {
-    this.mostrarModalResena = false;
-  }
-
 }

@@ -1,0 +1,223 @@
+<section class="admin-roles-page">
+    <header class="page-header">
+        <div>
+            <h2>Roles Configurables y Asignación</h2>
+            <p class="text-muted">
+                Exclusivo del administrador base. Creá roles con permisos por sección y asignalos a usuarios base
+                cliente.
+            </p>
+        </div>
+    </header>
+
+    <!-- 1. Formulario Crear / Editar Rol -->
+    <form class="card-panel" [formGroup]="formRol" (ngSubmit)="guardarRol()">
+        <h3>{{ rolEditandoId() ? 'Editar rol' : 'Nuevo rol personalizado' }}</h3>
+
+        <div class="campos-grid">
+            <div class="campo">
+                <label for="rol-nombre">Nombre del rol *</label>
+                <input id="rol-nombre" type="text" class="input-control" placeholder="Ej: Solo Reportes"
+                    formControlName="nombre" />
+            </div>
+
+            <div class="campo">
+                <label for="rol-desc">Descripción</label>
+                <input id="rol-desc" type="text" class="input-control" placeholder="Ej: Consulta facturación y métricas"
+                    formControlName="descripcion" />
+            </div>
+        </div>
+
+        <div class="permisos-bloque">
+            <span class="meta-label">Permisos de secciones</span>
+            <div class="permisos-grid">
+                @for (permiso of permisosDisponibles; track permiso) {
+                <label class="permiso-check">
+                    <input type="checkbox" [checked]="tienePermisoSeleccionado(permiso)"
+                        (change)="togglePermiso(permiso)" />
+                    <span>{{ etiquetasPermisos[permiso] }}</span>
+                </label>
+                }
+            </div>
+        </div>
+
+        <div class="form-acciones">
+            <button type="submit" class="btn-pri" [disabled]="guardandoRol()">
+                {{ guardandoRol() ? 'Guardando...' : (rolEditandoId() ? 'Guardar cambios' : 'Crear rol') }}
+            </button>
+            @if (rolEditandoId()) {
+            <button type="button" class="btn-sec" [disabled]="guardandoRol()" (click)="cancelarEdicionRol()">
+                Cancelar
+            </button>
+            }
+        </div>
+    </form>
+
+    <!-- 2. Listado de Roles -->
+    <section class="card-panel">
+        <h3>Roles configurados</h3>
+
+        @if (cargandoRoles()) {
+        <div class="estado-box" role="status">Cargando roles...</div>
+        } @else if (errorRoles()) {
+        <div class="estado-box estado-err" role="alert">{{ errorRoles() }}</div>
+        } @else if (roles().length === 0) {
+        <div class="estado-box">No hay roles configurables creados todavía.</div>
+        } @else {
+        <div class="tabla-wrap">
+            <table class="tabla-admin">
+                <thead>
+                    <tr>
+                        <th>Rol</th>
+                        <th>Descripción</th>
+                        <th>Permisos</th>
+                        <th>Usuarios</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (rol of roles(); track rol.id) {
+                    <tr>
+                        <td><strong>{{ rol.nombre }}</strong></td>
+                        <td>{{ rol.descripcion || '—' }}</td>
+                        <td>
+                            <div class="chips-wrap">
+                                @for (p of rol.permisos; track p) {
+                                <span class="chip-permiso">{{ etiquetasPermisos[p] }}</span>
+                                }
+                                @if (rol.permisos.length === 0) {
+                                <span class="text-muted">Sin permisos</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="nowrap">{{ rol.usuariosAsignados }}</td>
+                        <td class="nowrap acciones-celda">
+                            <button type="button" class="btn-sec btn-sm" (click)="iniciarEdicionRol(rol)">
+                                Editar
+                            </button>
+                            <button type="button" class="btn-peligro btn-sm" (click)="eliminarRol(rol)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <!-- 3. Buscador paginado de usuarios base 'cliente' y asignación -->
+    <section class="card-panel">
+        <div class="panel-header-flex">
+            <div>
+                <h3>Asignar rol a usuario</h3>
+                <p class="text-muted">Buscá por nombre, apellido o email. El rol base (cliente o empleado) se conserva
+                    sin cambios.</p>
+            </div>
+            <input type="search" class="input-control buscar-input" placeholder="Buscar por nombre o email..."
+                [value]="busquedaUsuario()" (input)="onCambioBusqueda($any($event.target).value)" />
+        </div>
+
+        @if (cargandoUsuarios()) {
+        <div class="estado-box" role="status">Buscando usuarios...</div>
+        } @else if (errorUsuarios()) {
+        <div class="estado-box estado-err" role="alert">{{ errorUsuarios() }}</div>
+        } @else if (usuariosResultado().length === 0) {
+        <div class="estado-box">No se encontraron usuarios con ese criterio.</div>
+        } @else {
+        <div class="tabla-wrap">
+            <table class="tabla-admin">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Email</th>
+                        <th>Rol base</th>
+                        <th>Rol personalizado</th>
+                        <th>Asignar rol</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (u of usuariosResultado(); track u.id) {
+                    <tr>
+                        <td><strong>{{ u.nombre }} {{ u.apellido }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td class="nowrap">{{ u.rol }}</td>
+                        <td class="nowrap">{{ u.rolNombre || 'Sin rol personalizado' }}</td>
+                        <td class="nowrap acciones-celda">
+                            <select class="select-rol" [value]="seleccionRolPorUsuario()[u.id] ?? ''"
+                                (change)="onSeleccionRolUsuario(u.id, $any($event.target).value)">
+                                <option value="">Seleccionar rol...</option>
+                                @for (r of roles(); track r.id) {
+                                <option [value]="r.id">{{ r.nombre }}</option>
+                                }
+                            </select>
+                            <button type="button" class="btn-pri btn-sm" [disabled]="procesandoUsuarioId() === u.id"
+                                (click)="asignarRol(u)">
+                                Asignar
+                            </button>
+                            @if (u.rol_id) {
+                            <button type="button" class="btn-sec btn-sm" [disabled]="procesandoUsuarioId() === u.id"
+                                (click)="quitarRol(u)">
+                                Quitar
+                            </button>
+                            }
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="paginacion-bar">
+            <button type="button" class="btn-sec btn-sm" [disabled]="paginaUsuario() <= 1"
+                (click)="cambiarPagina(paginaUsuario() - 1)">
+                Anterior
+            </button>
+            <span class="text-muted">Página {{ paginaUsuario() }} de {{ totalPaginasUsuarios() }}</span>
+            <button type="button" class="btn-sec btn-sm" [disabled]="paginaUsuario() >= totalPaginasUsuarios()"
+                (click)="cambiarPagina(paginaUsuario() + 1)">
+                Siguiente
+            </button>
+        </div>
+        }
+    </section>
+
+    <!-- 4. Lista de usuarios con rol personalizado -->
+    <section class="card-panel">
+        <h3>Usuarios con rol personalizado</h3>
+
+        @if (cargandoAsignados()) {
+        <div class="estado-box" role="status">Cargando asignaciones...</div>
+        } @else if (usuariosConRol().length === 0) {
+        <div class="estado-box">Ningún usuario tiene un rol personalizado asignado actualmente.</div>
+        } @else {
+        <div class="tabla-wrap">
+            <table class="tabla-admin">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Email</th>
+                        <th>Rol asignado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (u of usuariosConRol(); track u.id) {
+                    <tr>
+                        <td><strong>{{ u.nombre }} {{ u.apellido }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td class="nowrap"><span class="chip-permiso">{{ u.rolNombre || 'Rol' }}</span></td>
+                        <td class="nowrap">
+                            <button type="button" class="btn-sec btn-sm" [disabled]="procesandoUsuarioId() === u.id"
+                                (click)="quitarRol(u)">
+                                Quitar rol
+                            </button>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+</section>

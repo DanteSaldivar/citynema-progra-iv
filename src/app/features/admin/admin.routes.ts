@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { permisoGuard } from '../../core/auth/auth.guard';
+import { permisoGuard, roleGuard } from '../../core/auth/auth.guard';
+import { PERMISOS_ADMIN } from '../../core/models/constantes';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -54,6 +55,59 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () =>
       import('./admin-funciones/admin-funciones.component').then(
         (m) => m.AdminFuncionesComponent
+      ),
+  },
+  {
+    path: 'cupones',
+    canActivate: [permisoGuard('cupones')],
+    data: { permiso: 'cupones' },
+    loadComponent: () =>
+      import('./admin-cupones/admin-cupones.component').then(
+        (m) => m.AdminCuponesComponent
+      ),
+  },
+  {
+    path: 'recompensas',
+    canActivate: [permisoGuard(PERMISOS_ADMIN.RECOMPENSAS)],
+    data: { permiso: PERMISOS_ADMIN.RECOMPENSAS },
+    loadComponent: () =>
+      import('./recompensas-admin/recompensas-admin.component').then(
+        (m) => m.RecompensasAdminComponent
+      ),
+  },
+  {
+    path: 'auditoria',
+    canActivate: [permisoGuard(PERMISOS_ADMIN.AUDITORIA)],
+    data: { permiso: PERMISOS_ADMIN.AUDITORIA },
+    loadComponent: () =>
+      import('./admin-auditoria/admin-auditoria.component').then(
+        (m) => m.AdminAuditoriaComponent
+      ),
+  },
+  {
+    path: 'propuestas',
+    canActivate: [permisoGuard(PERMISOS_ADMIN.PROPUESTAS)],
+    data: { permiso: PERMISOS_ADMIN.PROPUESTAS },
+    loadComponent: () =>
+      import('./admin-propuestas/admin-propuestas.component').then(
+        (m) => m.AdminPropuestasComponent
+      ),
+  },
+  {
+    path: 'espera',
+    canActivate: [permisoGuard(PERMISOS_ADMIN.ESPERA)],
+    data: { permiso: PERMISOS_ADMIN.ESPERA },
+    loadComponent: () =>
+      import('./admin-espera/admin-espera.component').then(
+        (m) => m.AdminEsperaComponent
+      ),
+  },
+  {
+    path: 'roles',
+    canActivate: [roleGuard(['admin'])],
+    loadComponent: () =>
+      import('./admin-roles/admin-roles.component').then(
+        (m) => m.AdminRolesComponent
       ),
   },
 ];

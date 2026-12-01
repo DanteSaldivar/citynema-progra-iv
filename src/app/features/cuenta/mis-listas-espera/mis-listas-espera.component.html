@@ -1,0 +1,63 @@
+<div class="mis-esperas-wrap">
+    <div class="section-header">
+        <span class="section-label">LISTAS DE ESPERA</span>
+        <h2>Mis listas de espera</h2>
+    </div>
+
+    @if (cargando()) {
+    <div class="estado-box" role="status">Cargando tus listas de espera...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-box estado-err" role="alert">
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="btn-sec" (click)="cargarListas()">Reintentar</button>
+    </div>
+    } @else if (listas().length === 0) {
+    <div class="estado-box">
+        No estás anotado en ninguna lista de espera actualmente.
+    </div>
+    } @else {
+    <div class="esperas-grid">
+        @for (item of listas(); track item.id) {
+        <article class="espera-card" [class.turno-activo]="item.estado === 'notificado'">
+            <div class="espera-main">
+                <div class="espera-top">
+                    <h3>{{ item.pelicula_titulo }}</h3>
+                    <span class="badge-estado" [class.badge-notificado]="item.estado === 'notificado'"
+                        [class.badge-esperando]="item.estado === 'esperando'">
+                        {{ etiquetaEstado(item.estado) }}
+                    </span>
+                </div>
+
+                <p class="espera-meta">
+                    {{ formatearFechaAR(item.funcion_inicio) }} hs · {{ item.sala_nombre }} ·
+                    {{ item.funcion_formato }} ({{ etiquetaIdioma(item.funcion_idioma) }})
+                </p>
+
+                <div class="posicion-row">
+                    <span class="posicion-pill">
+                        Posición en cola: <strong>#{{ item.posicion }}</strong>
+                    </span>
+                    @if (item.estado === 'notificado' && item.expira_at) {
+                    <span class="turno-aviso">
+                        ¡Es tu turno! Tenés hasta las {{ formatearFechaAR(item.expira_at) }} hs para comprar.
+                    </span>
+                    }
+                </div>
+            </div>
+
+            <div class="espera-actions">
+                @if (item.estado === 'notificado') {
+                <a [routerLink]="['/compra/asientos', item.funcion_id]" class="btn-pri">
+                    Elegir butaca ahora
+                </a>
+                }
+                <button type="button" class="btn-sec" [disabled]="procesandoId() === item.id"
+                    (click)="darseDeBaja(item)">
+                    {{ procesandoId() === item.id ? 'Quitando...' : 'Salir de la lista' }}
+                </button>
+            </div>
+        </article>
+        }
+    </div>
+    }
+</div>

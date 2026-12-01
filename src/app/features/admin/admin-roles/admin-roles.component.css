@@ -1,0 +1,162 @@
+.admin-roles-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.page-header h2 {
+    margin: 0 0 0.25rem;
+}
+
+.card-panel {
+    background: var(--color-surface, #161822);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    border-radius: 12px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.card-panel h3 {
+    margin: 0;
+}
+
+.campos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.85rem;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.input-control,
+.select-rol {
+    padding: 0.5rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.2));
+    background: var(--color-bg, #0e1017);
+    color: inherit;
+    font-size: 0.9rem;
+}
+
+.permisos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+}
+
+.permiso-check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.form-acciones,
+.acciones-celda,
+.panel-header-flex,
+.paginacion-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.panel-header-flex {
+    justify-content: space-between;
+}
+
+.buscar-input {
+    min-width: 240px;
+}
+
+.tabla-wrap {
+    overflow-x: auto;
+}
+
+.tabla-admin {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.tabla-admin th,
+.tabla-admin td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+
+.chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.chip-permiso {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    background: rgba(99, 102, 241, 0.18);
+    color: #c7d2fe;
+}
+
+.btn-pri,
+.btn-sec,
+.btn-peligro {
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.btn-sm {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.82rem;
+}
+
+.btn-pri {
+    background: var(--color-primary, #e50914);
+    color: #fff;
+}
+
+.btn-sec {
+    background: transparent;
+    border-color: var(--color-border, rgba(255, 255, 255, 0.22));
+    color: inherit;
+}
+
+.btn-peligro {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.paginacion-bar {
+    justify-content: flex-end;
+    margin-top: 0.35rem;
+}
+
+.estado-box {
+    padding: 1rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--color-text-muted, #9ca3af);
+    font-size: 0.9rem;
+}

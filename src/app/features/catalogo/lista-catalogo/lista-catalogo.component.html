@@ -66,10 +66,19 @@
                             {{ etiquetaClasificacion(pelicula.clasificacion) }}
                         </span>
                         <span class="duracion">{{ pelicula.duracion_min }} min</span>
+
+                        @if (estadoPreventa(pelicula).esPreventa) {
+                        <span class="badge badge-preventa">
+                            Preventa{{ estadoPreventa(pelicula).porcentajeDescuento > 0 ? ' · ' +
+                            estadoPreventa(pelicula).porcentajeDescuento + '% OFF' : '' }}
+                        </span>
+                        } @else if (esEstrenoFuturo(pelicula)) {
+                        <span class="badge badge-estreno">Estreno el {{ fechaEstrenoCorta(pelicula) }}</span>
+                        }
                     </div>
 
                     @if (pelicula.generos.length > 0) {
-                    <div class="movie-meta" style="flex-wrap: wrap; gap: 0.35rem;">
+                    <div class="movie-meta">
                         @for (g of pelicula.generos; track g.id) {
                         <span class="badge">{{ g.nombre }}</span>
                         }

@@ -72,7 +72,7 @@
         } @else {
         <app-slider>
             @for (pelicula of proximamente(); track pelicula.id) {
-            <app-pelicula-card [pelicula]="pelicula" />
+            <app-pelicula-card [pelicula]="pelicula" [esProximamente]="true" />
             }
         </app-slider>
         }

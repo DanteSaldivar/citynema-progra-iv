@@ -1,10 +1,12 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, Injector } from '@angular/core';
 import { SupabaseService } from '../supabase.service';
 import { Perfil, RolUsuario, TipoSangre } from '../models/database.types';
 import { ROLES_USUARIO } from '../models/constantes';
-import { ClavePermisoAdmin, ItemMenuAdmin, PERMISOS_ADMIN } from './permisos';
+import { CLAVES_PERMISO_ADMIN, ClavePermisoAdmin, ItemMenuAdmin, PERMISOS_ADMIN, } from './permisos';
 import { Result, fail, ok } from '../utils/result';
 import { traducirError } from '../utils/errores';
+import { ReservasService } from '../../features/compra/reserva.service';
+import { CarritoService } from '../../features/compra/carrito.service';
 
 export interface RegistroDTO {
   email: string;
@@ -22,8 +24,10 @@ export interface RegistroDTO {
 })
 export class AuthService {
   private readonly supabaseService = inject(SupabaseService);
+  private readonly injector = inject(Injector);
 
   private perfilSignal = signal<Perfil | null>(null);
+  private permisosRolSignal = signal<ClavePermisoAdmin[]>([]);
   private cargandoSignal = signal<boolean>(true);
 
   readonly perfil = computed(() => this.perfilSignal());
@@ -33,6 +37,21 @@ export class AuthService {
   readonly esEmpleado = computed(() => this.perfilSignal()?.rol === ROLES_USUARIO.EMPLEADO);
   readonly esCliente = computed(() => this.perfilSignal()?.rol === ROLES_USUARIO.CLIENTE);
   readonly cargando = computed(() => this.cargandoSignal());
+
+  // RN-X2: rol base 'admin' tiene todos los permisos; el resto usa los de su rol_id
+  readonly permisosEfectivos = computed<ClavePermisoAdmin[]>(() => {
+    const p = this.perfilSignal();
+    if (!p) return [];
+    if (p.rol === ROLES_USUARIO.ADMIN) {
+      return [...CLAVES_PERMISO_ADMIN];
+    }
+    return this.permisosRolSignal();
+  });
+
+  readonly puedeAccederPanelAdmin = computed(() => {
+    if (!this.estaAutenticado()) return false;
+    return this.esAdmin() || this.permisosEfectivos().length > 0;
+  });
 
   private inicializacion: Promise<void>;
 
@@ -52,6 +71,8 @@ export class AuthService {
 
       if (session?.user) {
         await this.cargarPerfil(session.user.id);
+      } else {
+        this.permisosRolSignal.set([]);
       }
     } finally {
       this.cargandoSignal.set(false);
@@ -63,6 +84,7 @@ export class AuthService {
         await this.cargarPerfil(session.user.id);
       } else {
         this.perfilSignal.set(null);
+        this.permisosRolSignal.set([]);
       }
     });
   }
@@ -77,25 +99,65 @@ export class AuthService {
     if (error || !data) {
       console.error('Error cargando perfil:', error);
       this.perfilSignal.set(null);
+      this.permisosRolSignal.set([]);
       return null;
     }
 
     const perfil = data as Perfil;
+    await this.cargarPermisosDePerfil(perfil);
     this.perfilSignal.set(perfil);
     return perfil;
   }
 
+  private async cargarPermisosDePerfil(perfil: Perfil): Promise<void> {
+    if (perfil.rol === ROLES_USUARIO.ADMIN) {
+      this.permisosRolSignal.set([...CLAVES_PERMISO_ADMIN]);
+      return;
+    }
+
+    const rolId = (perfil as Perfil & { rol_id?: string | null }).rol_id ?? null;
+    if (!rolId) {
+      this.permisosRolSignal.set([]);
+      return;
+    }
+
+    const { data, error } = await this.supabaseService.client
+      .from('rol_permisos')
+      .select('permiso')
+      .eq('rol_id', rolId);
+
+    if (error || !data) {
+      console.error('Error cargando permisos de rol:', error);
+      this.permisosRolSignal.set([]);
+      return;
+    }
+
+    const validos = new Set<string>(CLAVES_PERMISO_ADMIN);
+    const lista = data
+      .map((row) => String(row.permiso))
+      .filter((perm): perm is ClavePermisoAdmin => validos.has(perm));
+
+    this.permisosRolSignal.set(Array.from(new Set(lista)));
+  }
+
+  async refrescarPermisos(): Promise<void> {
+    const p = this.perfilSignal();
+    if (!p) return;
+    await this.cargarPerfil(p.id);
+  }
+
   /**
-   * Gancho para roles configurables (se ampliará en el Anexo).
-   * Por ahora: rol 'admin' posee todos los permisos y otros roles ninguno.
+   * RN-X2: rol base 'admin' -> true siempre; de lo contrario, verifica permisosEfectivos().
    */
-  tienePermiso(_permiso: ClavePermisoAdmin): boolean {
-    return this.rol() === ROLES_USUARIO.ADMIN;
+  tienePermiso(permiso: ClavePermisoAdmin): boolean {
+    if (!this.estaAutenticado()) return false;
+    if (this.esAdmin()) return true;
+    return this.permisosEfectivos().includes(permiso);
   }
 
   obtenerMenuAdmin(): ItemMenuAdmin[] {
-    return (Object.keys(PERMISOS_ADMIN) as ClavePermisoAdmin[])
-      .filter((clave) => this.tienePermiso(clave))
+    return CLAVES_PERMISO_ADMIN
+      .filter((clave) => clave !== 'roles' && this.tienePermiso(clave))
       .map((clave) => ({
         clave,
         etiqueta: PERMISOS_ADMIN[clave].etiqueta,
@@ -169,7 +231,13 @@ export class AuthService {
   }
 
   async cerrarSesion(): Promise<void> {
+    const userIdActual = this.perfil()?.id ?? null;
+    const reservasService = this.injector.get(ReservasService);
+    const carritoService = this.injector.get(CarritoService);
+    await reservasService.liberarReservasDeSesionActual(userIdActual);
+    carritoService.limpiarTodo();
     await this.supabaseService.client.auth.signOut();
     this.perfilSignal.set(null);
+    this.permisosRolSignal.set([]);
   }
 }

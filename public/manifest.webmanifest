@@ -1,0 +1,38 @@
+{
+  "name": "cityNema",
+  "short_name": "cityNema",
+  "description": "Cartelera, reserva de butacas, Candy Bar y club de puntos de cityNema.",
+  "theme_color": "#8a52e5",
+  "background_color": "#120e1d",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "lang": "es-AR",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

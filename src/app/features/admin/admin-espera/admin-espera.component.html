@@ -1,0 +1,55 @@
+<section class="admin-espera-page">
+    <header class="page-header">
+        <div>
+            <h2>Listas de Espera por Función</h2>
+            <p class="text-muted">
+                Cantidad de clientes registrados aguardando butacas liberadas en funciones agotadas.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <span class="total-badge">Total en cola: {{ totalPersonasEnEspera() }}</span>
+            <button type="button" class="btn-sec" (click)="cargarResumen()">Actualizar</button>
+        </div>
+    </header>
+
+    @if (cargando()) {
+    <div class="estado-box" role="status">Cargando listas de espera...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-box estado-err" role="alert">
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="btn-sec" (click)="cargarResumen()">Reintentar</button>
+    </div>
+    } @else if (resumen().length === 0) {
+    <div class="estado-box">
+        No hay personas anotadas en listas de espera en este momento.
+    </div>
+    } @else {
+    <div class="tabla-wrap">
+        <table class="tabla-admin">
+            <thead>
+                <tr>
+                    <th>Función (AR)</th>
+                    <th>Película</th>
+                    <th>Sala / Formato</th>
+                    <th>En espera</th>
+                    <th>Turno activo (15m)</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (item of resumen(); track item.funcion_id) {
+                <tr>
+                    <td class="nowrap">{{ formatearFechaAR(item.funcion_inicio) }} hs</td>
+                    <td><strong>{{ item.pelicula_titulo }}</strong></td>
+                    <td class="nowrap">{{ item.sala_nombre }} · {{ item.funcion_formato }}</td>
+                    <td class="nowrap">{{ item.cantidad_esperando }}</td>
+                    <td class="nowrap">{{ item.cantidad_notificados }}</td>
+                    <td class="nowrap"><strong>{{ item.total_activos }}</strong></td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+</section>

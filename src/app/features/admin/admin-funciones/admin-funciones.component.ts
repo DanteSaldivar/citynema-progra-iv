@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { AdminFuncionesService, FuncionAdminItem, ItemPrevisualizacionRecurrente, sumarDiasCivilYMD } from '../admin-funciones.service';
-import { CommonModule } from '@angular/common';
+import { AdminFuncionesService, FuncionAdminItem, ImpactoCancelacionFuncion, ItemPrevisualizacionRecurrente, ReembolsoManualItem, sumarDiasCivilYMD, } from '../services/admin-funciones.service';
+import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../shared/utilidades/modal/modal.component';
 import { AltaPeliculaComponent } from '../peliculas/alta-pelicula/alta-pelicula.component';
@@ -8,11 +8,9 @@ import { FechaHoraSelectComponent } from '../../../shared/ui/fecha-hora-select/f
 import { FuncionesService } from '../../../core/services/funciones.service';
 import { SupabaseService } from '../../../core/supabase.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { ModalService } from '../../../core/services/modal.service';
-import { EstadoFuncion, FormatoFuncion, IdiomaFuncion, Pelicula, Sala } from '../../../core/models/database.types';
-import { ESTADO_FUNCION_ETIQUETAS, ESTADOS_FUNCION, FORMATOS_FUNCION, FORMATOS_OPCIONES, IDIOMAS_FUNCION, IDIOMAS_OPCIONES, OpcionCatalogo } from '../../../core/models/constantes';
-import { ahoraAR, formatearFecha, formatearFechaHora } from '../../../core/utils/fechas';
-
+import { EstadoFuncion, FormatoFuncion, IdiomaFuncion, Pelicula, ResultadoCancelarFuncionRpc, Sala, } from '../../../core/models/database.types';
+import { ESTADO_FUNCION_ETIQUETAS, ESTADOS_FUNCION, FORMATOS_FUNCION, FORMATOS_OPCIONES, IDIOMAS_FUNCION, IDIOMAS_OPCIONES, OpcionCatalogo, } from '../../../core/models/constantes';
+import { ahoraAR, construirTimestamptzAR, formatearFecha, formatearFechaHora } from '../../../core/utils/fechas';
 
 type PeliculaOpcion = Pick<
   Pelicula,
@@ -36,7 +34,7 @@ const DIAS_SEMANA_OPCIONES = [
 ] as const;
 
 @Component({
-  imports: [CommonModule, FormsModule, ModalComponent, AltaPeliculaComponent, FechaHoraSelectComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, AltaPeliculaComponent, FechaHoraSelectComponent, CurrencyPipe],
   selector: 'app-admin-funciones',
   styleUrl: './admin-funciones.component.css',
   templateUrl: './admin-funciones.component.html',
@@ -46,7 +44,6 @@ export class AdminFuncionesComponent implements OnInit {
   private readonly adminFunciones = inject(AdminFuncionesService);
   private readonly supabaseService = inject(SupabaseService);
   private readonly toast = inject(ToastService);
-  private readonly modal = inject(ModalService);
 
   readonly formatosOpciones = FORMATOS_OPCIONES;
   readonly idiomasOpciones = IDIOMAS_OPCIONES;
@@ -77,16 +74,15 @@ export class AdminFuncionesComponent implements OnInit {
     const sel = this.peliculas().find((p) => p.id === this.peliculaId());
     if (!sel) return ahora;
 
-    const [y, m, d] = sel.fecha_estreno.split('-').map(Number);
-    const estrenoLocal = new Date(y, m - 1, d, 0, 0, 0);
-    return estrenoLocal.getTime() > ahora.getTime() ? estrenoLocal : ahora;
+    const estrenoInicioAR = new Date(construirTimestamptzAR(sel.fecha_estreno, '00:00'));
+    return estrenoInicioAR.getTime() > ahora.getTime() ? estrenoInicioAR : ahora;
   });
 
   // Modo recurrente
   readonly recDesde = signal<string>('');
   readonly recHasta = signal<string>('');
   readonly recHora = signal<string>('18:00');
-  readonly recDias = signal<number[]>([1, 2, 5]); // Lun, Mar, Vie
+  readonly recDias = signal<number[]>([1, 2, 5]);
   readonly previsualizando = signal<boolean>(false);
   readonly previewRecurrente = signal<ItemPrevisualizacionRecurrente[]>([]);
 
@@ -116,6 +112,21 @@ export class AdminFuncionesComponent implements OnInit {
   readonly editandoPrecioId = signal<string | null>(null);
   readonly precioEditValor = signal<number>(0);
 
+  // Cancelación de función completa (RF-CFN-01..08)
+  readonly funcionACancelar = signal<FuncionAdminItem | null>(null);
+  readonly cargandoImpacto = signal<boolean>(false);
+  readonly impactoCancelacion = signal<ImpactoCancelacionFuncion | null>(null);
+  readonly cancelandoFuncion = signal<boolean>(false);
+  readonly resumenCancelacion = signal<{
+    funcion: FuncionAdminItem;
+    resultado: ResultadoCancelarFuncionRpc;
+  } | null>(null);
+
+  // Reembolsos manuales pendientes (compras anónimas afectadas)
+  readonly reembolsosManuales = signal<ReembolsoManualItem[]>([]);
+  readonly cargandoReembolsos = signal<boolean>(true);
+  readonly resolviendoOrdenId = signal<string | null>(null);
+
   async ngOnInit(): Promise<void> {
     const hoyYMD = ahoraAR().fechaISO;
     this.recDesde.set(hoyYMD);
@@ -125,6 +136,7 @@ export class AdminFuncionesComponent implements OnInit {
       this.cargarCatalogos(),
       this.cargarFunciones(),
       this.cargarMargen(),
+      this.cargarReembolsosManuales(),
     ]);
   }
 
@@ -170,6 +182,22 @@ export class AdminFuncionesComponent implements OnInit {
     this.cargandoLista.set(false);
   }
 
+  async cargarReembolsosManuales(): Promise<void> {
+    this.cargandoReembolsos.set(true);
+    const res = await this.adminFunciones.listarReembolsosManualesPendientes();
+    if (res.ok) {
+      this.reembolsosManuales.set(res.data);
+    } else {
+      this.toast.error(res.error);
+    }
+    this.cargandoReembolsos.set(false);
+  }
+
+  esFuncionFuturaCancelable(f: FuncionAdminItem): boolean {
+    if (f.estado === ESTADOS_FUNCION.CANCELADA) return false;
+    return new Date(f.inicio).getTime() > Date.now();
+  }
+
   onPeliculaChange(id: string): void {
     this.peliculaId.set(id);
     this.previewRecurrente.set([]);
@@ -180,6 +208,10 @@ export class AdminFuncionesComponent implements OnInit {
       const baseDesde = peli.fecha_estreno > hoyYMD ? peli.fecha_estreno : hoyYMD;
       this.recDesde.set(baseDesde);
       this.recHasta.set(sumarDiasCivilYMD(baseDesde, 13));
+
+      if (peli.fecha_estreno > hoyYMD) {
+        this.fechaHoraUnica.set(new Date(construirTimestamptzAR(peli.fecha_estreno, '18:00')));
+      }
     }
   }
 
@@ -327,27 +359,78 @@ export class AdminFuncionesComponent implements OnInit {
     await this.cargarFunciones();
   }
 
-  async cancelarFuncion(f: FuncionAdminItem): Promise<void> {
-    const confirmado = await this.modal.confirmar({
-      titulo: 'Desactivar función',
-      mensaje: `¿Seguro que querés desactivar la función de "${f.pelicula_titulo}" en ${f.sala_nombre} (${formatearFechaHora(f.inicio)})?`,
-      textoConfirmar: 'Desactivar función',
-      peligroso: true,
-    });
+  /** Abre modal de impacto previo antes de invocar la RPC cancelar_funcion. */
+  async abrirModalCancelarFuncion(f: FuncionAdminItem): Promise<void> {
+    if (!this.esFuncionFuturaCancelable(f) || this.cancelandoFuncion()) return;
 
-    if (!confirmado) return;
+    this.funcionACancelar.set(f);
+    this.impactoCancelacion.set(null);
+    this.cargandoImpacto.set(true);
 
-    const res = await this.adminFunciones.cancelarFuncionSiSinEntradas(f.id);
+    const res = await this.adminFunciones.calcularImpactoCancelacion(f.id);
+    this.cargandoImpacto.set(false);
+
     if (!res.ok) {
-      await this.modal.informar({
-        titulo: 'No se puede desactivar la función',
-        mensaje: res.error,
-      });
+      this.toast.error(res.error);
+      this.funcionACancelar.set(null);
       return;
     }
 
-    this.toast.exito('Función desactivada correctamente.');
-    await this.cargarFunciones();
+    this.impactoCancelacion.set(res.data);
+  }
+
+  cerrarModalCancelarFuncion(): void {
+    if (this.cancelandoFuncion()) return;
+    this.funcionACancelar.set(null);
+    this.impactoCancelacion.set(null);
+  }
+
+  /** Ejecuta la RPC atómica cancelar_funcion(p_funcion_id) y muestra resumen. */
+  async confirmarCancelacionFuncion(): Promise<void> {
+    const objetivo = this.funcionACancelar();
+    if (!objetivo || this.cancelandoFuncion()) return;
+
+    this.cancelandoFuncion.set(true);
+    try {
+      const res = await this.adminFunciones.cancelarFuncionCompleta(objetivo.id);
+      if (!res.ok) {
+        this.toast.error(res.error);
+        return;
+      }
+
+      this.funcionACancelar.set(null);
+      this.impactoCancelacion.set(null);
+      this.resumenCancelacion.set({
+        funcion: objetivo,
+        resultado: res.data,
+      });
+
+      await Promise.all([this.cargarFunciones(), this.cargarReembolsosManuales()]);
+    } finally {
+      this.cancelandoFuncion.set(false);
+    }
+  }
+
+  cerrarResumenCancelacion(): void {
+    this.resumenCancelacion.set(null);
+  }
+
+  async marcarReembolsoResuelto(item: ReembolsoManualItem): Promise<void> {
+    if (this.resolviendoOrdenId()) return;
+
+    this.resolviendoOrdenId.set(item.id);
+    try {
+      const res = await this.adminFunciones.resolverReembolsoManual(item);
+      if (!res.ok) {
+        this.toast.error(res.error);
+        return;
+      }
+
+      this.toast.exito(`Reembolso de orden #${item.numero} marcado como resuelto.`);
+      await this.cargarReembolsosManuales();
+    } finally {
+      this.resolviendoOrdenId.set(null);
+    }
   }
 
   async onPeliculaCreadaDesdeModal(): Promise<void> {
@@ -365,5 +448,5 @@ export class AdminFuncionesComponent implements OnInit {
 
   etiquetaEstado(estado: EstadoFuncion): string {
     return ESTADO_FUNCION_ETIQUETAS[estado] ?? estado;
-  }
+  } 
 }

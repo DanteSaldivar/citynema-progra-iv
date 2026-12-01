@@ -1,8 +1,10 @@
 import { Component, effect, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogoService, PeliculaConGeneros } from '../catalogo.service';
-import { CLASIFICACIONES } from '../../../core/models/constantes';
+import { PreciosService } from '../../../core/services/precios.service';
+import { CLASIFICACIONES, ESTADOS_PELICULA } from '../../../core/models/constantes';
 import { ClasificacionPelicula, Genero } from '../../../core/models/database.types';
+import {  fechaYMDAR, parsearFechaLocalAR } from '../../../core/utils/fechas';
 
 @Component({
   imports: [RouterLink],
@@ -12,6 +14,7 @@ import { ClasificacionPelicula, Genero } from '../../../core/models/database.typ
 })
 export class ListaCatalogoComponent implements OnInit {
   private readonly catalogoService = inject(CatalogoService);
+  private readonly preciosService = inject(PreciosService);
 
   readonly generos = signal<Genero[]>([]);
   readonly peliculas = signal<PeliculaConGeneros[]>([]);
@@ -40,9 +43,7 @@ export class ListaCatalogoComponent implements OnInit {
 
   private async cargarGeneros(): Promise<void> {
     const res = await this.catalogoService.getGeneros();
-    if (res.ok) {
-      this.generos.set(res.data);
-    }
+    if (res.ok) this.generos.set(res.data);
   }
 
   async ejecutarBusqueda(termino: string, generosIds: string[]): Promise<void> {
@@ -60,9 +61,7 @@ export class ListaCatalogoComponent implements OnInit {
 
   toggleGenero(generoId: string): void {
     this.seleccionados.update((actuales) =>
-      actuales.includes(generoId)
-        ? actuales.filter((id) => id !== generoId)
-        : [...actuales, generoId]
+      actuales.includes(generoId) ? actuales.filter((id) => id !== generoId) : [...actuales, generoId]
     );
   }
 
@@ -76,5 +75,18 @@ export class ListaCatalogoComponent implements OnInit {
     if (clasificacion === CLASIFICACIONES.MAS_13) return '+13';
     if (clasificacion === CLASIFICACIONES.MAS_18) return '+18';
     return String(clasificacion).toUpperCase();
+  }
+
+  estadoPreventa(pelicula: PeliculaConGeneros) {
+    return this.preciosService.evaluarVentanaPreventa(pelicula);
+  }
+
+  esEstrenoFuturo(pelicula: PeliculaConGeneros): boolean {
+    return pelicula.estado === ESTADOS_PELICULA.PROXIMAMENTE || pelicula.fecha_estreno > fechaYMDAR();
+  }
+
+  fechaEstrenoCorta(pelicula: PeliculaConGeneros): string {
+    const { dia, mes } = parsearFechaLocalAR(pelicula.fecha_estreno);
+    return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
   }
 }

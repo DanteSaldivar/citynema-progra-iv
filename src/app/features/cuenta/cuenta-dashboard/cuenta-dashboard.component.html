@@ -34,6 +34,35 @@
             </div>
         </div>
 
+        <div class="avisos-navegador-box">
+            <div>
+                <strong>Avisos en el navegador</strong>
+                @switch (avisosNavegador.permiso()) {
+                @case ('granted') {
+                <p class="text-muted">Activados. Recibirás alertas nativas mientras tengas la app abierta.</p>
+                }
+                @case ('denied') {
+                <p class="text-muted">Bloqueados en el navegador. Abrí la configuración del sitio o permisos del
+                    navegador para reactivarlos.</p>
+                }
+                @case ('unsupported') {
+                <p class="text-muted">Este navegador no soporta notificaciones nativas.</p>
+                }
+                @default {
+                <p class="text-muted">Podés activar avisos nativos para turnos de lista de espera, estrenos y
+                    cancelaciones.</p>
+                }
+                }
+            </div>
+
+            @if (avisosNavegador.puedeMostrarBotonActivar()) {
+            <button type="button" class="btn-propuestas" [disabled]="avisosNavegador.solicitando()"
+                (click)="activarAvisos()">
+                Activar avisos
+            </button>
+            }
+        </div>
+
     </section>
 
 
@@ -81,6 +110,17 @@
 
     </section>
 
+    <section class="cuenta-section">
+        <div class="section-header">
+            <h2>Participación y sugerencias</h2>
+        </div>
+        <p>¿Querés ver una película en cartelera que todavía no programamos?</p>
+        <a routerLink="/cuenta/propuestas" class="btn-propuestas">
+            Proponer una película y ver mis sugerencias →
+        </a>
+    </section>
+    <section class="cuenta-section"><app-mis-listas-espera /></section>
+
 
     <!-- ==============================
              HISTORIAL DE PELÍCULAS
@@ -101,162 +141,6 @@
              MIS ENTRADAS
         =============================== -->
     <section class="cuenta-section entradas-section">
-
-        <div class="section-header">
-            <span class="section-label">TUS COMPRAS</span>
-            <h2>Mis entradas</h2>
-            <p>Consultá las entradas que compraste.</p>
-        </div>
-
-
-        @if (historial().length === 0) {
-
-        <div class="empty-state">
-            <div class="empty-icon">🎟</div>
-
-            <h3>No tenés entradas todavía</h3>
-
-            <p>
-                Cuando compres entradas para una película,
-                aparecerán acá.
-            </p>
-        </div>
-
-        } @else {
-
-        <div class="entradas-list">
-
-            @for (orden of historial(); track orden.id) {
-
-            <article class="entrada-card" [class.cancelada]="orden.estado === 'cancelada'">
-
-                <div class="entrada-info">
-
-                    <span class="entrada-estado" [class.estado-pagada]="orden.estado === 'pagada'"
-                        [class.estado-cancelada]="orden.estado === 'cancelada'">
-
-                        {{ orden.estado | uppercase }}
-
-                    </span>
-
-                    <h3>
-                        Orden #{{ orden.id | slice:0:8 }}
-                    </h3>
-
-                    <span class="entrada-fecha">
-                        {{ orden.created_at | date:'dd/MM/yyyy' }}
-                    </span>
-
-                </div>
-
-
-                <div class="entrada-total">
-
-                    <span>Total</span>
-
-                    <strong>
-                        ${{ orden.total }}
-                    </strong>
-
-                </div>
-
-
-                <div class="entrada-acciones">
-
-                    @if (orden.estado === 'pagada') {
-
-                    <button class="btn btn-primary" (click)="abrirModalCancelacion(orden)"
-                        [disabled]="procesandoCancelacion()">
-                        Cancelar Compra
-                    </button>
-
-                    <small>
-                        Devolución en créditos.
-                        Válido hasta 2hs antes.
-                    </small>
-
-                    } @else {
-
-                    <span class="cancelada-text">
-                        Saldo reintegrado
-                    </span>
-
-                    }
-
-                </div>
-
-            </article>
-
-            }
-
-        </div>
-
-        }
-
+        <app-mis-compras />
     </section>
-
     }
-
-</div>
-
-@if (mostrarModalCancelacion) {
-<app-modal titulo="Cancelar compra" (cerrar)="cerrarModalCancelacion()">
-
-    <div class="modal-cancelacion">
-
-        @if (estadoModal === 'confirmacion'){
-
-            <h3>Cancelar compra</h3>
-
-        <p class="subtitle">
-            ¿Estás seguro de que querés cancelar esta compra?
-             El importe será reintegrado a tu
-            <strong>saldo a favor</strong>.
-        </p>
-
-        
-
-        <div class="modal-acciones">
-
-            <button type="button" class="btn-secondary" (click)="cerrarModalCancelacion()">
-                Volver
-            </button>
-
-            <button type="button" class="btn-warning" (click)="confirmarCancelacion()"
-                [disabled]="procesandoCancelacion()">
-
-                @if (procesandoCancelacion()) {
-                Cancelando...
-                } @else {
-                Cancelar compra
-                }
-
-            </button>
-
-        </div>
-
-        } @else if (estadoModal === 'error') {
-
-        <h3>Ocurrió un problema</h3>
-
-        <div class="alert-error">
-          {{ mensajeModal }}
-        </div>
-
-        <div class="modal-acciones">
-          <button
-            type="button"
-            class="btn-primary"
-            (click)="cerrarModalCancelacion()">
-            Cerrar
-          </button>
-        </div>
-
-      }
-
-        
-
-    </div>
-
-</app-modal>
-}

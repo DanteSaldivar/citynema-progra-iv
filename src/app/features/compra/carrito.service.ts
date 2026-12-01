@@ -3,7 +3,7 @@ import { TIPOS_BUTACA } from '../../core/models/constantes';
 import { Butaca, Producto } from '../../core/models/database.types';
 import { PreciosService } from '../../core/services/precios.service';
 import { SupabaseService } from '../../core/supabase.service';
-import { ComboPublico } from '../admin/admin-catalogo.service';
+import { ComboPublico } from '../admin/services/admin-catalogo.service';
 import { ReservasService } from './reserva.service';
 
 export type TipoItemCandy = 'producto' | 'combo';
@@ -13,14 +13,15 @@ export interface ItemCarritoCandy {
   id: string; // producto_id o combo_id
   nombre: string;
   cantidad: number;
-  precioUnitario: number; 
-  incluyeEntradas: number; 
+  precioUnitario: number;
+  incluyeEntradas: number;
 }
 
 interface ContextoCarritoPersistido {
   funcionId: string;
   butacasIds: string[];
   items: Array<{ tipo: TipoItemCandy; id: string; cantidad: number }>;
+  precargarCreditoReubicacion?: boolean;
 }
 
 export interface DesgloseSubtotalCarrito {
@@ -47,8 +48,22 @@ export class CarritoService {
   readonly precioBaseFuncion = signal<number>(0);
   readonly itemsCandy = signal<ItemCarritoCandy[]>([]);
   readonly expiraHoldIso = signal<string | null>(null);
+  readonly peliculaId = signal<string>('');
+  readonly ahoraMs = signal<number>(Date.now());
 
   readonly puedeExtenderHold = computed(() => this.reservasService.puedeExtenderHold());
+
+  readonly segundosRestantes = computed(() => {
+    const expira = this.expiraHoldIso();
+    if (!expira) return 0;
+    return Math.max(0, Math.floor((new Date(expira).getTime() - this.ahoraMs()) / 1000));
+  });
+  readonly tiempoRestanteFormateado = computed(() => {
+    const total = this.segundosRestantes();
+    const min = Math.floor(total / 60);
+    const seg = total % 60;
+    return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+  });
 
 
   readonly entradasCubiertasPorCombos = computed(() =>
@@ -57,6 +72,35 @@ export class CarritoService {
       0
     )
   );
+
+  // REUBICAICON
+  readonly precargarCreditoReubicacion = signal<boolean>(false);
+
+  activarPrecargaCreditoReubicacion(): void {
+    this.precargarCreditoReubicacion.set(true);
+    this.guardarContextoEnSession();
+  }
+
+  consumirPrecargaCreditoReubicacion(): boolean {
+    const activo = this.precargarCreditoReubicacion();
+    if (activo) {
+      this.precargarCreditoReubicacion.set(false);
+      this.guardarContextoEnSession();
+    }
+    return activo;
+  }
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.setInterval(() => {
+        this.ahoraMs.set(Date.now());
+      }, 1000);
+    }
+  }
+
+  limpiarCarrito(): void {
+    this.limpiarTodo();
+  }
 
   async extenderTiempoReserva(): Promise<{ ok: true } | { ok: false; error: string }> {
     const fId = this.funcionId();
@@ -156,7 +200,7 @@ export class CarritoService {
     const [resFuncion, resButacas, resHold] = await Promise.all([
       this.supabase.client
         .from('funciones')
-        .select('precio_base')
+        .select('precio_base, pelicula_id')
         .eq('id', fId)
         .single(),
       this.supabase.client
@@ -179,6 +223,8 @@ export class CarritoService {
     if (resButacas.error || !resButacas.data || resButacas.data.length === 0) {
       return { ok: false, motivo: 'No se pudieron recuperar las butacas seleccionadas.' };
     }
+
+    this.peliculaId.set(String(resFuncion.data.pelicula_id ?? ''));
 
     const holdsVigentes = resHold.data ?? [];
     if (holdsVigentes.length < bIds.length) {
@@ -259,11 +305,11 @@ export class CarritoService {
         actual.map((i) =>
           i.tipo === 'combo' && i.id === combo.id
             ? {
-                ...i,
-                cantidad: i.cantidad + 1,
-                precioUnitario: Number(combo.precio),
-                incluyeEntradas: cantEntradasCombo,
-              }
+              ...i,
+              cantidad: i.cantidad + 1,
+              precioUnitario: Number(combo.precio),
+              incluyeEntradas: cantEntradasCombo,
+            }
             : i
         )
       );
@@ -308,11 +354,13 @@ export class CarritoService {
 
   limpiarTodo(): void {
     this.funcionId.set('');
+    this.peliculaId.set('');
     this.butacasIds.set([]);
     this.butacas.set([]);
     this.precioBaseFuncion.set(0);
     this.itemsCandy.set([]);
     this.expiraHoldIso.set(null);
+    this.precargarCreditoReubicacion.set(false);
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.removeItem(STORAGE_KEY_CARRITO);
     }
@@ -403,7 +451,19 @@ export class CarritoService {
   private guardarContextoEnSession(): void {
     if (typeof sessionStorage === 'undefined') return;
     if (!this.funcionId() || this.butacasIds().length === 0) {
-      sessionStorage.removeItem(STORAGE_KEY_CARRITO);
+      if (this.precargarCreditoReubicacion()) {
+        sessionStorage.setItem(
+          STORAGE_KEY_CARRITO,
+          JSON.stringify({
+            funcionId: '',
+            butacasIds: [],
+            items: [],
+            precargarCreditoReubicacion: true,
+          } satisfies ContextoCarritoPersistido)
+        );
+      } else {
+        sessionStorage.removeItem(STORAGE_KEY_CARRITO);
+      }
       return;
     }
     const ctx: ContextoCarritoPersistido = {
@@ -414,8 +474,11 @@ export class CarritoService {
         id: i.id,
         cantidad: i.cantidad,
       })),
+      precargarCreditoReubicacion: this.precargarCreditoReubicacion(),
     };
     sessionStorage.setItem(STORAGE_KEY_CARRITO, JSON.stringify(ctx));
+
+
   }
 
   private restaurarContextoDesdeSession(): void {
@@ -425,6 +488,11 @@ export class CarritoService {
 
     try {
       const ctx = JSON.parse(raw) as ContextoCarritoPersistido;
+      
+      if (ctx.precargarCreditoReubicacion) {
+        this.precargarCreditoReubicacion.set(true);
+      }
+      
       if (ctx.funcionId && Array.isArray(ctx.butacasIds) && ctx.butacasIds.length > 0) {
         this.funcionId.set(ctx.funcionId);
         this.butacasIds.set(ctx.butacasIds);

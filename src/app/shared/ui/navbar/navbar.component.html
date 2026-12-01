@@ -20,7 +20,13 @@
     <div class="nav-right">
       @if (auth.estaAutenticado()) {
       <nav class="nav-links" aria-label="Accesos por rol">
-        @if (auth.esAdmin()) {
+        @if (auth.esEmpleado()) {
+        <a routerLink="/staff" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+          Panel Empleado
+        </a>
+        }
+
+        @if (puedeVerPanelAdmin()) {
         <div class="admin-dropdown-container">
           <button type="button" class="nav-link admin-dropdown-trigger" [attr.aria-expanded]="mostrarMenuAdmin()"
             (click)="toggleMenuAdmin($event)">
@@ -39,10 +45,6 @@
           </div>
           }
         </div>
-        } @else if (auth.esEmpleado()) {
-        <a routerLink="/staff" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
-          Panel Empleado
-        </a>
         }
       </nav>
 
@@ -70,6 +72,9 @@
         <div class="dropdown-menu">
           <a routerLink="/cuenta" class="dropdown-item" (click)="mostrarMenu.set(false)">
             Detalles de cuenta
+          </a>
+          <a routerLink="/cuenta/propuestas" class="dropdown-item" (click)="mostrarMenu.set(false)">
+            Proponer película
           </a>
           <button type="button" class="dropdown-item text-danger" (click)="cerrarSesion()">
             Cerrar sesión

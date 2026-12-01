@@ -162,3 +162,25 @@ export function edadEn(fechaNacimientoYMD: string, fechaReferencia: Date | strin
   return edad;
 }
 
+/** Convierte un Date o string ISO a 'YYYY-MM-DD' en calendario de Buenos Aires. */
+export function fechaYMDAR(fecha: Date | string = new Date()): string {
+  const p = obtenerPartesAR(fecha);
+  return `${p.anio}-${pad2(p.mes)}-${pad2(p.dia)}`;
+}
+
+/** Suma o resta días calendario sobre una fecha 'YYYY-MM-DD' sin corrimiento UTC. */
+export function sumarDiasYMDAR(fechaYMD: string, dias: number): string {
+  const { anio, mes, dia } = parsearFechaLocalAR(fechaYMD);
+  const baseUtc = new Date(Date.UTC(anio, mes - 1, dia + dias));
+  return `${baseUtc.getUTCFullYear()}-${pad2(baseUtc.getUTCMonth() + 1)}-${pad2(baseUtc.getUTCDate())}`;
+}
+
+/** Alias de fechaYMDAR() para obtener 'YYYY-MM-DD' actual en Argentina. */
+export function hoyAR(fecha: Date | string = new Date()): string {
+  return fechaYMDAR(fecha);
+}
+
+/** Alias de sumarDiasYMDAR() para sumar/restar días calendario en Argentina. */
+export function sumarDiasAR(fechaYMD: string, dias: number): string {
+  return sumarDiasYMDAR(fechaYMD, dias);
+}

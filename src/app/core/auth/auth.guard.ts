@@ -55,3 +55,37 @@ export const permisoGuard = (permiso: ClavePermisoAdmin): CanActivateFn => {
     return router.parseUrl('/sin-permiso');
   };
 };
+
+export const accesoPanelAdminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  await auth.esperarInicializacion();
+
+  if (!auth.estaAutenticado()) {
+    return router.parseUrl('/auth/login');
+  }
+
+  if (auth.puedeAccederPanelAdmin()) {
+    return true;
+  }
+
+  return router.parseUrl('/sin-permiso');
+};
+
+export const soloAdminBaseGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  await auth.esperarInicializacion();
+
+  if (!auth.estaAutenticado()) {
+    return router.parseUrl('/auth/login');
+  }
+
+  if (auth.esAdmin()) {
+    return true;
+  }
+
+  return router.parseUrl('/sin-permiso');
+};

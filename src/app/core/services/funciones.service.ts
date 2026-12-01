@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { Butaca, FormatoFuncion, Funcion, IdiomaFuncion, Pelicula, Sala, } from '../models/database.types';
+import { Butaca, FormatoFuncion, Funcion, IdiomaFuncion, Pelicula, Sala } from '../models/database.types';
 import { SupabaseService } from '../supabase.service';
 import { ConfiguracionService } from './configuracion.service';
 import { AuditService } from './audit.service';
@@ -11,20 +11,19 @@ import { obtenerPartesAR } from '../utils/fechas';
   providedIn: 'root',
 })
 export class FuncionesService {
- private readonly supabase = inject(SupabaseService);
+  private readonly supabase = inject(SupabaseService);
   private readonly configService = inject(ConfiguracionService);
   private readonly audit = inject(AuditService);
 
   private readonly MARGEN_DEFAULT_MIN = 30;
 
-  /** Lee el margen configurado en configuracion.margen_funciones_min (fallback 30 min). */
   async obtenerMargenMinutos(): Promise<number> {
     await this.configService.cargar();
     const valor = Number(this.configService.get<number>('margen_funciones_min', this.MARGEN_DEFAULT_MIN));
     return Number.isFinite(valor) ? Math.max(0, valor) : this.MARGEN_DEFAULT_MIN;
   }
 
-
+  // RN-04 / RN-05 / RF-CFN-07: verifica solapamientos ignorando funciones canceladas
   async hayConflicto(
     salaId: string,
     inicio: Date,
@@ -58,7 +57,6 @@ export class FuncionesService {
     return Boolean(solapadas && solapadas.length > 0);
   }
 
-
   async asignarSalaAutomatica(
     inicio: Date,
     fin: Date,
@@ -89,7 +87,6 @@ export class FuncionesService {
     );
   }
 
-  /** Valida que el inicio sea futuro en AR y no anterior a la fecha de estreno de la película. */
   validarHorarioPelicula(inicio: Date, fechaEstrenoYMD: string): string | null {
     if (Number.isNaN(inicio.getTime())) {
       return 'La fecha u hora seleccionada no es válida.';
@@ -108,7 +105,6 @@ export class FuncionesService {
 
     return null;
   }
-
 
   async crearFuncionAutomatica(params: {
     peliculaId: string;
@@ -189,18 +185,18 @@ export class FuncionesService {
     return creada;
   }
 
-
-  // Consultas públicas / compra (mapa-butacas y pelicula-detalle)
-
-
+  // RF-CFN-07: impide abrir el mapa de butacas de una función cancelada
   async getButacasDeFuncion(funcionId: string): Promise<{ salaId: string; butacas: Butaca[] }> {
     const { data: funcion, error: errFuncion } = await this.supabase.client
       .from('funciones')
-      .select('sala_id')
+      .select('sala_id, estado')
       .eq('id', funcionId)
       .single();
 
     if (errFuncion || !funcion) throw new Error('Función no encontrada');
+    if (funcion.estado === ESTADOS_FUNCION.CANCELADA) {
+      throw new Error('Esta función fue cancelada y no admite ventas.');
+    }
 
     const { data: butacas, error: errButacas } = await this.supabase.client
       .from('butacas')
@@ -251,6 +247,9 @@ export class FuncionesService {
       .single();
 
     if (errFuncion || !funcion) throw new Error('Función no encontrada');
+    if (funcion.estado === ESTADOS_FUNCION.CANCELADA) {
+      throw new Error('Esta función fue cancelada y ya no está disponible.');
+    }
     return funcion;
   }
 }

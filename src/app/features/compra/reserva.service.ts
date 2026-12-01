@@ -53,7 +53,7 @@ export class ReservasService {
   );
   readonly vencimientoProximo = signal<string | null>(null);
 
-  private readonly sessionId = this.obtenerSessionId();
+  private sessionId = this.obtenerSessionId();
 
   private obtenerSessionId(): string {
     let sid = sessionStorage.getItem('cine_session_id');
@@ -310,6 +310,23 @@ export class ReservasService {
     await this.cargarOcupacionInicial(funcionId);
     return ok(undefined);
   }
+  /** Libera todas las reservas temporales asociadas a la sesión actual o al usuario. */
+  async liberarReservasDeSesionActual(userId?: string | null): Promise<void> {
+    const sessionId = this.getSessionId();
+    await this.supabase.client
+      .from('reservas_butaca')
+      .delete()
+      .eq('session_id', sessionId);
+
+    if (userId) {
+      await this.supabase.client
+        .from('reservas_butaca')
+        .delete()
+        .eq('user_id', userId);
+    }
+
+    this.rotarSessionId();
+  }
 
   /** Limpia reservas vencidas de una función al abrir el mapa. */
   async limpiarReservasVencidasDeFuncion(funcionId: string): Promise<void> {
@@ -348,5 +365,15 @@ export class ReservasService {
       this.channel = null;
     }
     this.funcionSuscritaId = null;
+  }
+
+  /** Regenera el identificador de sesión del navegador (usado al cerrar sesión). */
+  rotarSessionId(): string {
+    const nuevoId = crypto.randomUUID();
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem('cine_session_id', nuevoId);
+    }
+    this.sessionId = nuevoId;
+    return nuevoId;
   }
 }

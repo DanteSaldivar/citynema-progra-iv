@@ -7,6 +7,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { CLASIFICACIONES, CLASIFICACIONES_OPCIONES, ESTADOS_PELICULA, ESTADOS_PELICULA_OPCIONES } from '../../../../core/models/constantes';
 import { ClasificacionPelicula, EstadoPelicula, Genero } from '../../../../core/models/database.types';
 import { obtenerPartesAR, parsearFechaLocalAR } from '../../../../core/utils/fechas';
+import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 
 
 
@@ -21,6 +22,7 @@ export class AltaPeliculaComponent implements OnInit, OnDestroy {
   private readonly generosService = inject(GenerosService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly notificaciones = inject(NotificacionesService);
 
   /** Si se recibe una película, el formulario funciona en modo edición; si es null, en modo alta. */
   readonly peliculaEditar = input<PeliculaAdminItem | null>(null);
@@ -39,6 +41,8 @@ export class AltaPeliculaComponent implements OnInit, OnDestroy {
   readonly errorMensaje = signal<string | null>(null);
   readonly vistaPrevia = signal<string | null>(null);
   readonly fechaInicialSelector = signal<Date>(new Date());
+
+  readonly datosPrecarga = input<{ titulo: string; sinopsis: string } | null>(null);
 
   archivoSeleccionado: File | null = null;
   private urlObjetoTemporal: string | null = null;
@@ -89,10 +93,11 @@ export class AltaPeliculaComponent implements OnInit, OnDestroy {
         this.fechaInicialSelector.set(hoy);
         const p = obtenerPartesAR(hoy);
         const hoyYMD = `${p.anio}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`;
+        const precarga = this.datosPrecarga();
 
         this.peliculaForm.reset({
-          titulo: '',
-          sinopsis: '',
+          titulo: precarga?.titulo ?? '',
+          sinopsis: precarga?.sinopsis ?? '',
           duracion_min: 120,
           fecha_estreno: hoyYMD,
           clasificacion: CLASIFICACIONES.ATP,
@@ -224,6 +229,7 @@ export class AltaPeliculaComponent implements OnInit, OnDestroy {
           ? `Película "${resultado.data.titulo}" actualizada correctamente.`
           : `Película "${resultado.data.titulo}" agregada al catálogo.`
       );
+      void this.notificaciones.revisarAlertasEstreno(undefined, true);
       this.peliculaCreada.emit();
     } finally {
       this.guardando.set(false);

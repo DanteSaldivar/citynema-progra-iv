@@ -1,0 +1,158 @@
+.admin-recompensas-page {
+    width: calc(100% - 1.5rem);
+    max-width: 960px;
+    margin: 1.5rem auto 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md, 1rem);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.subtitle,
+.small-desc {
+    color: var(--text-muted, #a1a1aa);
+    font-size: 0.85rem;
+}
+
+.filtros-bar {
+    padding: var(--space-md, 1rem);
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.filtro-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 180px;
+    flex: 1;
+}
+
+.form-recompensa,
+.recompensa-card,
+.estado-box {
+    padding: var(--space-md, 1rem);
+}
+
+.nota-canjes {
+    margin: 0.5rem 0 1rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius-sm, 6px);
+    background: rgba(138, 82, 229, 0.12);
+    border-left: 3px solid var(--color-primary, #8a52e5);
+    font-size: 0.85rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.campo-full {
+    grid-column: 1 / -1;
+}
+
+.campo-check {
+    justify-content: flex-end;
+}
+
+.check-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.recompensas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.recompensa-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.recompensa-card.inactiva {
+    opacity: 0.72;
+}
+
+.rec-badges {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 0.35rem;
+}
+
+.badge {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: var(--bg-surface-hover, #27272a);
+}
+
+.badge-ok {
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+}
+
+.badge-off {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+}
+
+.rec-derecha {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.costo-pts {
+    font-size: 1.25rem;
+    color: var(--color-primary, #8a52e5);
+}
+
+.rec-acciones {
+    display: flex;
+    gap: 0.45rem;
+}
+
+.paginacion {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+}
+
+.mt-sm {
+    margin-top: 0.5rem;
+}

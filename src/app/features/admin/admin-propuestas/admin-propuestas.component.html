@@ -1,0 +1,162 @@
+<section class="admin-propuestas-page">
+    <header class="page-header">
+        <div>
+            <h2>Propuestas de Películas</h2>
+            <p class="text-muted">
+                Revisá las películas sugeridas por los clientes registrados, aceptalas para darlas de alta o
+                rechazalas con notificación.
+            </p>
+        </div>
+
+        <div class="filtros-bar">
+            <label for="filtro-estado-prop" class="sr-only">Filtrar por estado</label>
+            <select id="filtro-estado-prop" class="input-ctrl" [ngModel]="filtroEstado()"
+                (ngModelChange)="onFiltroChange($event)">
+                <option value="pendiente">Pendientes</option>
+                <option value="aceptada">Aceptadas</option>
+                <option value="rechazada">Rechazadas</option>
+                <option value="todas">Todas</option>
+            </select>
+        </div>
+    </header>
+
+    @if (cargando()) {
+    <div class="estado-box" role="status">Cargando propuestas...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-box estado-err" role="alert">
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="btn-sec" (click)="cargarPropuestas()">Reintentar</button>
+    </div>
+    } @else if (propuestas().length === 0) {
+    <div class="estado-box">
+        No hay propuestas en el estado seleccionado.
+    </div>
+    } @else {
+    <div class="tabla-wrap">
+        <table class="tabla-admin">
+            <thead>
+                <tr>
+                    <th>Película sugerida</th>
+                    <th>Proponente</th>
+                    <th>Fecha (AR)</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (p of propuestas(); track p.id) {
+                <tr>
+                    <td>
+                        <strong>{{ p.titulo }}</strong>
+                        <small class="d-block text-muted resumen-motivo">{{ p.motivo }}</small>
+                    </td>
+                    <td>
+                        <span>{{ p.proponente_nombre }}</span>
+                        <small class="d-block text-muted">{{ p.proponente_email }}</small>
+                    </td>
+                    <td class="nowrap">{{ formatearFechaAR(p.created_at) }}</td>
+                    <td class="nowrap">
+                        <span class="badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
+                            [class.badge-aceptada]="p.estado === 'aceptada'"
+                            [class.badge-rechazada]="p.estado === 'rechazada'">
+                            {{ etiquetaEstado(p.estado) }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="celda-acciones">
+                            <button type="button" class="btn-sm" (click)="verDetalle(p)">
+                                Ver detalle
+                            </button>
+                            @if (p.estado === 'pendiente') {
+                            <button type="button" class="btn-sm btn-ok" [disabled]="procesandoId() === p.id"
+                                (click)="aceptarPropuesta(p)">
+                                Aceptar
+                            </button>
+                            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === p.id"
+                                (click)="abrirModalRechazo(p)">
+                                Rechazar
+                            </button>
+                            }
+                        </div>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+</section>
+
+<!-- Modal Detalle de Propuesta -->
+@if (propuestaDetalle(); as det) {
+<app-modal [titulo]="'Detalle de propuesta'" (cerrar)="cerrarDetalle()">
+    <div class="detalle-modal">
+        <div class="detalle-row">
+            <span class="badge-estado" [class.badge-pendiente]="det.estado === 'pendiente'"
+                [class.badge-aceptada]="det.estado === 'aceptada'" [class.badge-rechazada]="det.estado === 'rechazada'">
+                {{ etiquetaEstado(det.estado) }}
+            </span>
+            <small class="text-muted">{{ formatearFechaAR(det.created_at) }}</small>
+        </div>
+
+        <h3>{{ det.titulo }}</h3>
+        <p class="text-muted">
+            Propuesta por <strong>{{ det.proponente_nombre }}</strong> ({{ det.proponente_email }})
+        </p>
+
+        @if (det.descripcion) {
+        <div class="bloque-detalle">
+            <strong>Descripción sugerida:</strong>
+            <p>{{ det.descripcion }}</p>
+        </div>
+        }
+
+        <div class="bloque-detalle">
+            <strong>Motivo del cliente:</strong>
+            <p>{{ det.motivo }}</p>
+        </div>
+
+        @if (det.estado === 'pendiente') {
+        <div class="modal-footer-actions">
+            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === det.id"
+                (click)="abrirModalRechazo(det)">
+                Rechazar
+            </button>
+            <button type="button" class="btn-sm btn-ok" [disabled]="procesandoId() === det.id"
+                (click)="aceptarPropuesta(det)">
+                Aceptar y cargar película
+            </button>
+        </div>
+        }
+    </div>
+</app-modal>
+}
+
+<!-- Modal Rechazar Propuesta (motivo opcional) -->
+@if (propuestaARechazar(); as rech) {
+<app-modal [titulo]="'Rechazar propuesta'" (cerrar)="cerrarModalRechazo()">
+    <div class="detalle-modal">
+        <p>
+            Vas a rechazar la propuesta <strong>"{{ rech.titulo }}"</strong> de
+            {{ rech.proponente_nombre }}.
+        </p>
+
+        <div class="form-group">
+            <label for="motivo-rechazo">Motivo de rechazo (opcional, se envía en la notificación)</label>
+            <textarea id="motivo-rechazo" rows="3" maxlength="300"
+                placeholder="Ej. No contamos con derechos de exhibición para este título." [ngModel]="motivoRechazo()"
+                (ngModelChange)="motivoRechazo.set($event)"></textarea>
+        </div>
+
+        <div class="modal-footer-actions">
+            <button type="button" class="btn-sec" (click)="cerrarModalRechazo()">
+                Cancelar
+            </button>
+            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === rech.id"
+                (click)="confirmarRechazo()">
+                {{ procesandoId() === rech.id ? 'Rechazando...' : 'Confirmar rechazo' }}
+            </button>
+        </div>
+    </div>
+</app-modal>
+}

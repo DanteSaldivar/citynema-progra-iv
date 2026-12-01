@@ -12,12 +12,12 @@
         <div class="notif-header">
             <strong>Notificaciones</strong>
             <div class="notif-header-actions">
-                <!-- TODO(BORRAR ANTES DE ENTREGA): botón temporal de debug para probar Realtime -->
-                <button type="button" class="btn-link btn-debug" title="Debug: insertar notificación de prueba"
-                    (click)="probarNotificacionRealtime()">
-                    + Test
+                @if (avisosNavegador.puedeMostrarBotonActivar()) {
+                <button type="button" class="btn-activar-avisos" [disabled]="avisosNavegador.solicitando()"
+                    (click)="activarAvisosNavegador()">
+                    Activar avisos
                 </button>
-
+                }
                 @if (notifService.noLeidas() > 0) {
                 <button type="button" class="btn-link" (click)="marcarTodas()">
                     Marcar todas
@@ -25,6 +25,16 @@
                 }
             </div>
         </div>
+
+        @if (avisosNavegador.permiso() === 'denied') {
+        <p class="notif-aviso-estado">
+            Avisos del navegador bloqueados. Abrí los ajustes del sitio en tu navegador para reactivarlos.
+        </p>
+        } @else if (avisosNavegador.permiso() === 'unsupported') {
+        <p class="notif-aviso-estado">
+            Este navegador no soporta notificaciones nativas.
+        </p>
+        }
 
         @if (notifService.cargando()) {
         <p class="notif-empty">Cargando avisos...</p>
@@ -35,12 +45,18 @@
         } @else {
         <ul class="notif-list">
             @for (n of notifService.lista(); track n.id) {
-            <li class="notif-item" [class.no-leida]="!n.leida" (click)="abrirNotificacion(n)">
+            <li class="notif-item" [class.no-leida]="!n.leida" [class.notif-cancelada]="esFuncionCancelada(n)"
+                (click)="abrirNotificacion(n)">
                 <div class="notif-item-top">
-                    <span class="notif-tipo">{{ etiquetaTipo(n) }}</span>
+                    <span class="notif-tipo" [class.notif-tipo-alerta]="esFuncionCancelada(n)">
+                        {{ etiquetaTipo(n) }}
+                    </span>
                     <span class="notif-fecha">{{ formatearFecha(n.created_at) }}</span>
                 </div>
                 <p class="notif-msg">{{ n.mensaje }}</p>
+                @if (esFuncionCancelada(n)) {
+                <span class="notif-cta">Reubicarme en otra función →</span>
+                }
             </li>
             }
         </ul>

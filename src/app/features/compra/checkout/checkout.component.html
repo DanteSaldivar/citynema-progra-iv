@@ -1,11 +1,36 @@
 <div class="checkout-container">
     @if (cargando()) {
     <div class="loading-state">Preparando resumen de pago...</div>
+    } @else if (errorCarga()) {
+    <div class="card warning-card" role="alert">
+        <h3>No se pudo cargar la compra</h3>
+        <p>{{ errorCarga() }}</p>
+        <a routerLink="/cartelera" class="btn btn-primary mt-sm">Volver a cartelera</a>
+    </div>
+    } @else if (!pelicula() || !funcion() || desglose().detalleButacas.length === 0) {
+    <div class="card warning-card">
+        <h3>Sin butacas seleccionadas</h3>
+        <p>No tenés asientos retenidos en este momento.</p>
+        <a routerLink="/cartelera" class="btn btn-primary mt-sm">Ir a cartelera</a>
+    </div>
     } @else {
     <!-- =====================================================
-         COLUMNA 1: PELÍCULA + BUTACAS
+         COLUMNA 1: PELÍCULA + BUTACAS + TIMER
          ===================================================== -->
     <div class="main-column">
+        @if (carrito.segundosRestantes() > 0) {
+        <div class="card timer-card" aria-live="polite">
+            <div class="timer-row">
+                <span class="timer-pill">⏱ {{ carrito.tiempoRestanteFormateado() }}</span>
+                @if (carrito.puedeExtenderHold() && carrito.segundosRestantes() <= 120) { <button type="button"
+                    class="btn btn-sm btn-outline" (click)="extenderTiempo()">
+                    + Extender tiempo
+                    </button>
+                    }
+            </div>
+        </div>
+        }
+
         <div class="card funcion-summary-card">
             <div class="img-placeholder">
                 @if (pelicula()?.poster_url) {
@@ -18,7 +43,7 @@
                 <span class="detail-item">Clasificación: {{ pelicula()?.clasificacion | uppercase }}</span>
                 <span class="detail-item">{{ funcion()?.formato }} {{ funcion()?.idioma }}</span>
                 <span class="detail-item">{{ pelicula()?.duracion_min }} min</span>
-                <span class="detail-item">{{ funcion()?.inicio | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span class="detail-item">{{ formatearFechaHoraAR(funcion()!.inicio) }}</span>
             </div>
         </div>
 
@@ -26,23 +51,45 @@
         <div class="card butacas-card">
             <h3>Butacas elegidas</h3>
             <div class="butacas-list">
-                @for (butaca of carrito.butacas(); track butaca.id) {
-                <span class="butaca-item">{{ butaca.fila }}{{ butaca.numero }}</span>
+                @for (butaca of desglose().detalleButacas; track butaca.butacaId) {
+                <span class="butaca-item" [class.butaca-vip]="butaca.tipo === tipoButacaVip">
+                    {{ butaca.fila }}{{ butaca.numero }}
+                    @if (butaca.tipo === tipoButacaVip) {
+                    <small>VIP</small>
+                    }
+                </span>
                 }
             </div>
         </div>
     </div>
 
     <!-- =====================================================
-         COLUMNA 2: WARNING + RESUMEN CANDY + CUPÓN + EMAIL
+         COLUMNA 2: AVISOS + CANDY + CUPÓN + CRÉDITO + EMAIL
          ===================================================== -->
     <div class="secondary-column">
-        @if (pelicula()?.clasificacion && pelicula()?.clasificacion !== 'atp') {
-        <div class="card warning-card">
-            <h3>⚠️ Clasificación +{{ pelicula()?.clasificacion }}</h3>
+        @if (desglose().compraBloqueadaPorPreventa) {
+        <div class="card warning-card" role="alert">
+            <h3>⚠️ Preventa aún no disponible</h3>
+            <p>{{ desglose().motivoBloqueoPreventa }}</p>
+        </div>
+        }
+
+        @if (resumenButacas().vip.cantidad > 0) {
+        <div class="card warning-card" role="note">
+            <h3>★ Butacas VIP seleccionadas</h3>
             <p>
-                Esta película tiene restricción de edad. Se solicitará DNI en el ingreso.
-                Si el espectador es menor, debe ir acompañado de un adulto responsable.
+                Elegiste {{ resumenButacas().vip.cantidad }} butaca(s) VIP (filas R, S o T) con tarifa
+                diferencial ya incluida en el resumen.
+            </p>
+        </div>
+        }
+
+        @if (esPeliculaMas18()) {
+        <div class="card warning-card" role="note">
+            <h3>⚠️ Clasificación +18</h3>
+            <p>
+                Esta película es apta únicamente para mayores de 18 años. Se solicitará DNI en el
+                ingreso y los menores deben ir acompañados por un adulto responsable.
             </p>
         </div>
         }
@@ -75,16 +122,98 @@
             }
         </div>
 
-        <!-- Cupón (se conectará en Bloque 5) -->
+
+        @if (usuarioContexto() && valesDisponibles().length > 0) {
+        <section class="card checkout-bloque">
+            <h3>🎟️ Usar vale de puntos (1 por orden)</h3>
+            <select class="input-control" [value]="valeSeleccionadoId() ?? ''"
+                (change)="seleccionarVale($any($event.target).value)">
+                <option value="">No usar vale en esta compra</option>
+                @for (vale of valesDisponibles(); track vale.id) {
+                <option [value]="vale.id">
+                    {{ vale.recompensaDescripcion }} ({{ vale.costoPuntos }} pts)
+                </option>
+                }
+            </select>
+
+            @if (desglose().valeNoAplicableMotivo) {
+            <p class="text-warning mt-sm">{{ desglose().valeNoAplicableMotivo }}</p>
+            } @else if (desglose().valeAplicado; as valeOk) {
+            <p class="text-success mt-sm">
+                ✅ Vale aplicado: <strong>{{ valeOk.descripcion }}</strong>
+                @if (valeOk.tipo === tiposRecompensa.ENTRADA) {
+                (−{{ desglose().descuentoVale | currency:'ARS':'symbol-narrow':'1.2-2' }} en la entrada de menor valor)
+                } @else {
+                (1x {{ desglose().itemCandyPorVale?.nombre }} sin cargo en Candy Bar)
+                }
+            </p>
+            }
+        </section>
+        }
+
+        <!-- Cupón de descuento -->
         <div class="card form-section input-box">
             <h3>Código de descuento</h3>
-            <div class="input-group">
-                <input type="text" class="input-control" placeholder="CÓDIGO" />
-                <button type="button" class="btn btn-outline">Aplicar</button>
+
+            @if (desglose().cuponAplicado; as cup) {
+            <div class="cupon-aplicado-box">
+                <div>
+                    <strong>{{ cup.codigo }}</strong> ({{ cup.porcentaje }}% OFF)
+                    @if (cup.descripcion) {
+                    <small class="d-block text-muted">{{ cup.descripcion }}</small>
+                    }
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" (click)="quitarCupon()">
+                    Quitar
+                </button>
             </div>
+            } @else {
+            <div class="input-group">
+                <input type="text" class="input-control uppercase-input" [value]="codigoCuponInput()"
+                    (input)="codigoCuponInput.set($any($event.target).value)" placeholder="CÓDIGO" />
+                <button type="button" class="btn btn-outline"
+                    [disabled]="validandoCupon() || !codigoCuponInput().trim()" (click)="aplicarCodigoCupon()">
+                    {{ validandoCupon() ? 'Validando...' : 'Aplicar' }}
+                </button>
+            </div>
+            }
+
+            @if (errorCuponUI() || desglose().cuponRechazadoMotivo) {
+            <p class="text-error mt-sm" role="alert">
+                {{ errorCuponUI() || desglose().cuponRechazadoMotivo }}
+            </p>
+            }
+
+            <!-- Hook reservado para Bloque 7: selector de vale de canje de puntos -->
         </div>
 
-        <!-- Email -->
+        <!-- Crédito en cuenta (solo registrados con saldo disponible) -->
+        @if (usuarioContexto() && saldoCredito() > 0) {
+        <div class="card form-section input-box">
+            <h3>Crédito disponible en cuenta</h3>
+            <p class="text-muted">
+                Saldo disponible:
+                <strong>{{ saldoCredito() | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+            </p>
+
+            <label class="checkbox-row mt-sm">
+                <input type="checkbox" [checked]="usarCredito()"
+                    (change)="alToggleUsarCredito($any($event.target).checked)" />
+                <span>Usar mi crédito en esta compra</span>
+            </label>
+
+            @if (usarCredito()) {
+            <div class="mt-sm">
+                <label for="credito_monto" class="small-label">Monto a aplicar</label>
+                <input id="credito_monto" type="number" min="0" [max]="maximoCreditoAplicable()" step="0.01"
+                    class="input-control" [value]="creditoSolicitado()"
+                    (input)="alCambiarMontoCredito($any($event.target).value)" />
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Email (y fecha de nacimiento solo si es anónimo en película +18) -->
         <div class="card form-section input-box">
             <h3>Email para enviar comprobante</h3>
             @if (auth.estaAutenticado()) {
@@ -92,13 +221,26 @@
                 <span>{{ auth.perfil()?.email }}</span>
             </p>
             } @else {
-            <input type="email" class="input-control" [(ngModel)]="emailInvitado" placeholder="tu@email.com" />
+            <input type="email" class="input-control" [value]="emailInvitado()"
+                (input)="emailInvitado.set($any($event.target).value)" (blur)="emailTocado.set(true)"
+                placeholder="tu@email.com" />
+            @if (emailTocado() && !emailInvitadoValido()) {
+            <p class="text-error mt-sm">Ingresá un correo electrónico válido.</p>
+            }
+
+            @if (esPeliculaMas18()) {
+            <div class="mt-sm">
+                <label class="small-label">Fecha de nacimiento (película +18) *</label>
+                <app-fecha-hora-select [mostrarHora]="false" [fechaMinima]="fechaMinimaNacimiento"
+                    [fechaMaxima]="hoyDate" (valorCambio)="alCambiarFechaNacimientoInvitado($event)" />
+            </div>
+            }
             }
         </div>
     </div>
 
     <!-- =====================================================
-         COLUMNA 3: RESUMEN FINAL
+         COLUMNA 3: RESUMEN FINAL + MÉTODO DE PAGO + PAGAR
          ===================================================== -->
     <aside class="summary-column">
         <div class="card summary-card">
@@ -119,23 +261,73 @@
                         <span>{{ resumenButacas().vip.subtotal | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
                     </div>
                     }
+                    @if (desglose().esPreventa) {
+                    <div class="summary-item descuento-item">
+                        <span>Preventa ({{ desglose().porcentajePreventaAplicado }}% OFF aplicado)</span>
+                        <span>Incluido</span>
+                    </div>
+                    }
                     @if (desglose().descuentoEntradasPorCombos > 0) {
-                    <div class="summary-item">
-                        <span>Entradas incluidas en combo</span>
+                    <div class="summary-item descuento-item">
+                        <span>Entradas incluidas en combo ({{ desglose().entradasCubiertasPorCombos }})</span>
                         <span>−{{ desglose().descuentoEntradasPorCombos | currency:'ARS':'symbol-narrow':'1.0-0'
                             }}</span>
                     </div>
                     }
                 </div>
 
-                @if (carrito.lineasCandyConSubtotal().length > 0) {
-                <div class="resumen-bloque">
+                @if (carrito.lineasCandyConSubtotal().length > 0 || desglose().itemCandyPorVale) {
+                <div class="resumen-bloque mt-sm">
                     <h4>Candy Bar</h4>
                     <div class="summary-list">
                         @for (item of carrito.lineasCandyConSubtotal(); track item.tipo + '-' + item.id) {
                         <div class="summary-item candy">
                             <span>{{ item.cantidad }}x {{ item.nombre }}</span>
                             <span>{{ item.subtotalLinea | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                        </div>
+                        }
+                        @if (desglose().itemCandyPorVale; as candyVale) {
+                        <div class="summary-item descuento-item">
+                            <span>1x {{ candyVale.nombre }} (Vale puntos)</span>
+                            <span>$0</span>
+                        </div>
+                        }
+                    </div>
+                </div>
+                }
+
+                @if (desglose().descuentoVale > 0 || desglose().itemCandyPorVale || desglose().descuentoCupon > 0 ||
+                desglose().creditoAplicado > 0) {
+                <div class="resumen-bloque mt-sm">
+                    <h4>Beneficios, descuentos y crédito</h4>
+                    <div class="summary-list">
+                        @if (desglose().descuentoVale > 0) {
+                        <div class="summary-item descuento-item">
+                            <span>Vale entrada ({{ desglose().valeAplicado?.descripcion }})</span>
+                            <span>−{{ desglose().descuentoVale | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                        </div>
+                        }
+                        @if (desglose().itemCandyPorVale; as candyVale) {
+                        <div class="summary-item descuento-item">
+                            <span>Vale producto (1x {{ candyVale.nombre }})</span>
+                            <span>Sin cargo</span>
+                        </div>
+                        }
+                        <div class="summary-item">
+                            <span>Subtotal neto</span>
+                            <span>{{ desglose().subtotalGeneral | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                        </div>
+                        @if (desglose().descuentoCupon > 0) {
+                        <div class="summary-item descuento-item">
+                            <span>Cupón {{ desglose().cuponAplicado?.codigo }} ({{ desglose().cuponAplicado?.porcentaje
+                                }}%)</span>
+                            <span>−{{ desglose().descuentoCupon | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                        </div>
+                        }
+                        @if (desglose().creditoAplicado > 0) {
+                        <div class="summary-item descuento-item">
+                            <span>Crédito aplicado</span>
+                            <span>−{{ desglose().creditoAplicado | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
                         </div>
                         }
                     </div>
@@ -147,8 +339,35 @@
                 <div class="total-row">
                     <strong>Total a pagar</strong>
                     <strong class="total-price">
-                        {{ desglose().subtotalGeneral | currency:'ARS':'symbol-narrow':'1.0-0' }}
+                        {{ desglose().totalAPagar | currency:'ARS':'symbol-narrow':'1.0-0' }}
                     </strong>
+                </div>
+
+                @if (usuarioContexto() && desglose().puntosGanados > 0) {
+                <p class="puntos-info mt-sm">
+                    ★ Sumás <strong>{{ desglose().puntosGanados }} puntos</strong> con esta compra.
+                </p>
+                }
+
+                <hr class="divider" />
+
+                <!-- Método de pago integrado debajo del resumen -->
+                <div class="resumen-bloque">
+                    <h4>Método de pago</h4>
+                    @if (desglose().totalAPagar === 0 && desglose().creditoAplicado > 0) {
+                    <p class="email-autenticado">Cubierto íntegramente con tu crédito en cuenta.</p>
+                    } @else {
+                    <div class="metodos-pago-list" role="radiogroup" aria-label="Método de pago">
+                        @for (op of opcionesMetodoPago; track op.valor) {
+                        <button type="button" role="radio" class="metodo-radio"
+                            [class.activo]="metodoPago() === op.valor" [attr.aria-checked]="metodoPago() === op.valor"
+                            (click)="seleccionarMetodoPago(op.valor)">
+                            <span class="radio-dot" aria-hidden="true"></span>
+                            <span>{{ op.etiqueta }}</span>
+                        </button>
+                        }
+                    </div>
+                    }
                 </div>
 
                 @if (mensajeError()) {
@@ -157,12 +376,31 @@
                 </div>
                 }
 
-                <button type="button" class="btn btn-primary w-100 btn-pagar" [disabled]="procesando()"
+                <button type="button" class="btn btn-primary w-100 btn-pagar" [disabled]="!puedeConfirmar()"
                     (click)="pagar()">
-                    {{ procesando() ? 'Procesando pago...' : 'Confirmar y Pagar' }}
+                    {{ comprasService.confirmando() ? 'Procesando pago...' : 'Confirmar y Pagar' }}
                 </button>
             </div>
         </div>
     </aside>
+    }
+
+    <!-- MODAL DE BLOQUEO PARA MENORES EN PELÍCULAS +18 (solo al intentar pagar) -->
+    @if (modalBloqueoEdad()) {
+    <div class="modal-backdrop" (click)="modalBloqueoEdad.set(false)">
+        <div class="card modal-edad-card" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
+            <h3>Compra restringida (+18)</h3>
+            <p class="mt-sm">
+                La película <strong>{{ pelicula()?.titulo }}</strong> es apta únicamente para mayores de
+                18 años y no cumplís con la edad mínima requerida.
+            </p>
+            <div class="modal-actions mt-sm">
+                <button type="button" class="btn btn-primary" (click)="modalBloqueoEdad.set(false)">
+                    Entendido
+                </button>
+                <a routerLink="/cartelera" class="btn btn-outline">Ver otras películas</a>
+            </div>
+        </div>
+    </div>
     }
 </div>

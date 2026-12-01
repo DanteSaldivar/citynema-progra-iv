@@ -1,14 +1,14 @@
 <div class="exito-container">
   @if (orden()) {
-    <div class="top-actions">
-      <button class="btn btn-primary" [disabled]="generandoPDF()" (click)="descargarPDF()">
-        {{ generandoPDF() ? 'Generando PDF...' : '⬇ Descargar entradas' }}
-      </button>
+  <div class="top-actions">
+    <button class="btn btn-primary" [disabled]="generandoPDF()" (click)="descargarPDF()">
+      {{ generandoPDF() ? 'Generando PDF...' : '⬇ Descargar entradas' }}
+    </button>
 
-      <button class="btn btn-secondary" routerLink="/">
-        Volver al inicio
-      </button>
-    </div>
+    <button class="btn btn-secondary" routerLink="/">
+      Volver al inicio
+    </button>
+  </div>
   }
 
   <main class="compra-container">
@@ -20,112 +20,150 @@
       <div class="separador"></div>
 
       @if (cargando()) {
-        <p class="subtitle">Estamos preparando tus entradas...</p>
+      <p class="subtitle">Estamos preparando tus entradas...</p>
       } @else if (orden()) {
-        <h2 class="thank-you">¡Muchas gracias por confiar en nosotros!</h2>
-        <p class="purchase-status">Orden #{{ orden().numero }} · Compra confirmada</p>
-        <p class="purchase-timestamp">{{ fechaConfirmacion() | date:'dd/MM/yyyy HH:mm' }}</p>
+      <h2 class="thank-you">¡Muchas gracias por confiar en nosotros!</h2>
+      <p class="purchase-status">Orden #{{ orden().numero }} · Compra confirmada</p>
+      <p class="purchase-timestamp">{{ fechaConfirmacion() }}</p>
+
+      @if (puntosGanados() > 0) {
+      <p class="puntos-ganados-banner">
+        ★ Sumaste <strong>{{ puntosGanados() }} puntos</strong> a tu cuenta por esta compra.
+      </p>
+      }
       }
 
       <div class="separador"></div>
     </header>
 
     @if (cargando()) {
-      <div class="estado-carga">
-        <p class="cargando-texto">Generando tus tickets virtuales...</p>
-      </div>
+    <div class="estado-carga">
+      <p class="cargando-texto">Generando tus tickets virtuales...</p>
+    </div>
     } @else if (orden()) {
-      <!-- Entradas -->
-      <section class="tickets-section">
-        <h2 class="section-title">Tus entradas</h2>
+    <!-- Entradas -->
+    <section class="tickets-section">
+      <h2 class="section-title">Tus entradas</h2>
 
-        <div class="tickets-list">
-          @for (entrada of orden().entradas; track entrada.id) {
-            <article class="ticket-native">
-              <div class="ticket-details">
-                <span class="ticket-label">ENTRADA DE CINE</span>
-                <h3>{{ entrada.funciones.peliculas.titulo }}</h3>
+      <div class="tickets-list">
+        @for (entrada of orden().entradas; track entrada.id) {
+        <article class="ticket-native" [class.ticket-vip]="entrada.tipo_butaca === tipoButacaVip">
+          <div class="ticket-details">
+            <span class="ticket-label">
+              ENTRADA DE CINE
+              @if (entrada.es_preventa) {
+              · PREVENTA
+              }
+            </span>
+            <h3>{{ entrada.funciones.peliculas.titulo }}</h3>
 
-                <div class="ticket-data">
-                  <p>
-                    <span>Fecha</span>
-                    <strong>{{ entrada.funciones.inicio | date:'dd/MM/yyyy HH:mm' }}</strong>
-                  </p>
-                  <p>
-                    <span>Sala</span>
-                    <strong>{{ entrada.funciones.salas.nombre }}</strong>
-                  </p>
-                  <p>
-                    <span>Butaca</span>
-                    <strong>
-                      @if (entrada.butacas) {
-                        {{ entrada.butacas.fila }}{{ entrada.butacas.numero }} ·
-                      }
-                      {{ entrada.tipo_butaca | uppercase }}
-                    </strong>
-                  </p>
-                </div>
-
-                @if (entrada.funciones.peliculas.clasificacion !== 'atp') {
-                  <p class="text-warning">
-                    Película +{{ entrada.funciones.peliculas.clasificacion }}.
-                    Menores acompañados por un adulto.
-                  </p>
-                }
-              </div>
-
-              <div class="ticket-qr-column">
-                <div class="ticket-qr-box">
-                  <img [src]="entrada.qrDataUrl" alt="QR de acceso al cine" />
-                  <small>ID: {{ entrada.id | slice:0:8 }}</small>
-                </div>
-                <span class="codigo-label">Código de entrada</span>
-              </div>
-            </article>
-          }
-        </div>
-      </section>
-
-      <!-- Candy Bar (Productos y Combos) -->
-      @if (orden().orden_productos && orden().orden_productos.length > 0) {
-        <section class="tickets-section candy-section">
-          <h2 class="section-title">Retiro de Candy Bar</h2>
-
-          <article class="ticket-native candy-ticket">
-            <div class="ticket-details">
-              <span class="ticket-label">PEDIDO DE CANDY BAR</span>
-              <h3>Tu pedido</h3>
-
-              <ul class="candy-list">
-                @for (item of orden().orden_productos; track item.id ?? $index) {
-                  <li>
-                    <span>{{ item.cantidad }}x</span>
-                    {{ nombreLineaCandy(item) }}
-                  </li>
-                }
-              </ul>
-
-              <p class="candy-instructions">
-                Presentá este código (o cualquiera de tus entradas) en la barra para retirar tu pedido en una sola entrega.
+            <div class="ticket-data">
+              <p>
+                <span>Fecha</span>
+                <strong>{{ formatearFechaAR(entrada.funciones.inicio) }}</strong>
+              </p>
+              <p>
+                <span>Sala</span>
+                <strong>{{ entrada.funciones.salas.nombre }}</strong>
+              </p>
+              <p>
+                <span>Butaca</span>
+                <strong>
+                  @if (entrada.butacas) {
+                  {{ entrada.butacas.fila }}{{ entrada.butacas.numero }} ·
+                  }
+                  {{ entrada.tipo_butaca | uppercase }}
+                </strong>
               </p>
             </div>
 
-            <div class="ticket-qr-column">
-              <div class="ticket-qr-box">
-                <img [src]="orden().qrCandyDataUrl" alt="QR de retiro de Candy Bar" />
-                <small>Retiro: {{ orden().codigo_candy?.slice(0, 8)?.toUpperCase() }}</small>
-              </div>
-              <span class="codigo-label">Código de retiro</span>
+            @if (entrada.requiere_adulto || esClasificacionRestringida(entrada.funciones.peliculas.clasificacion)) {
+            <p class="text-warning">
+              Película +{{ entrada.funciones.peliculas.clasificacion }}.
+              Menores deben ir con un adulto.
+            </p>
+            }
+          </div>
+
+          <div class="ticket-qr-column">
+            <div class="ticket-qr-box">
+              <img [src]="entrada.qrDataUrl" alt="QR de acceso al cine" />
+              <small>ID: {{ entrada.id | slice:0:8 }}</small>
             </div>
-          </article>
-        </section>
-      }
-    } @else {
-      <div class="error-orden">
-        <h2>No se pudo recuperar tu compra</h2>
-        <p>No encontramos la información de la orden.</p>
-        <button class="btn btn-primary" routerLink="/">Volver al inicio</button>
+            <span class="codigo-label">Código de entrada</span>
+          </div>
+        </article>
+        }
       </div>
+    </section>
+
+    <!-- Candy Bar (Productos y Combos) -->
+    @if (orden().orden_productos && orden().orden_productos.length > 0) {
+    <section class="tickets-section candy-section">
+      <h2 class="section-title">Retiro de Candy Bar</h2>
+
+      <article class="ticket-native candy-ticket">
+        <div class="ticket-details">
+          <span class="ticket-label">PEDIDO DE CANDY BAR</span>
+          <h3>Tu pedido</h3>
+
+          <ul class="candy-list">
+            @for (item of orden().orden_productos; track item.id ?? $index) {
+            <li>
+              <span>{{ item.cantidad }}x</span>
+              {{ nombreLineaCandy(item) }}
+            </li>
+            }
+          </ul>
+
+          <p class="candy-instructions">
+            Presentá este código (o cualquiera de tus entradas) en la barra para retirar tu pedido en una sola entrega.
+          </p>
+        </div>
+
+        <div class="ticket-qr-column">
+          <div class="ticket-qr-box">
+            <img [src]="orden().qrCandyDataUrl" alt="QR de retiro de Candy Bar" />
+            <small>Retiro: {{ orden().codigo_candy?.slice(0, 8)?.toUpperCase() }}</small>
+          </div>
+          <span class="codigo-label">Código de retiro</span>
+        </div>
+      </article>
+    </section>
+    }
+
+    <!-- Resumen económico -->
+    <section class="tickets-section resumen-pago-section">
+      <h2 class="section-title">Resumen de pago</h2>
+      <div class="resumen-pago-card">
+        <p>
+          <span>Subtotal</span>
+          <strong>{{ orden().subtotal | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+        </p>
+        @if (orden().descuento_cupon > 0) {
+        <p class="descuento-row">
+          <span>Descuento cupón</span>
+          <strong>-{{ orden().descuento_cupon | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+        </p>
+        }
+        @if (orden().credito_aplicado > 0) {
+        <p class="descuento-row">
+          <span>Crédito aplicado</span>
+          <strong>-{{ orden().credito_aplicado | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+        </p>
+        }
+        <p class="total-row">
+          <span>Total abonado</span>
+          <strong>{{ orden().total | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+        </p>
+      </div>
+    </section>
+    } @else {
+    <div class="error-orden">
+      <h2>No se pudo recuperar tu compra</h2>
+      <p>No encontramos la información de la orden.</p>
+      <button class="btn btn-primary" routerLink="/">Volver al inicio</button>
+    </div>
     }
   </main>
 </div>

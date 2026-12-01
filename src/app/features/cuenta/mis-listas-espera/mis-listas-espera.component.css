@@ -1,0 +1,121 @@
+.mis-esperas-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.esperas-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.espera-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    border-radius: 12px;
+    background: var(--color-surface, #161822);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+}
+
+.espera-card.turno-activo {
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.espera-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.espera-top h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.espera-meta {
+    margin: 0.35rem 0;
+    font-size: 0.88rem;
+    color: var(--color-text-muted, #9ca3af);
+}
+
+.posicion-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.45rem;
+}
+
+.posicion-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.turno-aviso {
+    font-size: 0.84rem;
+    color: #6ee7b7;
+    font-weight: 600;
+}
+
+.badge-estado {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge-esperando {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+}
+
+.badge-notificado {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+}
+
+.espera-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.btn-pri,
+.btn-sec {
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid transparent;
+}
+
+.btn-pri {
+    background: var(--color-primary, #e50914);
+    color: #fff;
+}
+
+.btn-sec {
+    background: transparent;
+    border-color: var(--color-border, rgba(255, 255, 255, 0.2));
+    color: inherit;
+}
+
+.estado-box {
+    padding: 1rem;
+    border-radius: 10px;
+    background: var(--color-surface, #161822);
+    color: var(--color-text-muted, #9ca3af);
+    font-size: 0.9rem;
+}

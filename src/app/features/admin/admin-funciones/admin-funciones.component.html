@@ -82,7 +82,6 @@
             </button>
         </div>
         } @else {
-        <!-- Modo Recurrente L-D -->
         <div class="fila-recurrente">
             <div class="campo">
                 <label for="rec-desde">Desde</label>
@@ -167,9 +166,7 @@
                 (ngModelChange)="onFiltroChange('pelicula', $event)">
                 <option value="">Todas las películas</option>
                 @for (p of todasPeliculas(); track p.id) {
-                <option [value]="p.id">
-                    {{ p.titulo }}{{ p.activa ? '' : ' (Inactiva)' }}
-                </option>
+                <option [value]="p.id">{{ p.titulo }}{{ p.activa ? '' : ' (Inactiva)' }}</option>
                 }
             </select>
 
@@ -191,6 +188,8 @@
 
     @if (cargandoLista()) {
     <div class="estado-box">Cargando funciones...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-box estado-error">{{ errorCarga() }}</div>
     } @else if (funciones().length === 0) {
     <div class="estado-box">No hay funciones que coincidan con los filtros.</div>
     } @else {
@@ -219,12 +218,8 @@
                         <div class="precio-edit-inline">
                             <input type="number" class="input-precio-sm" [ngModel]="precioEditValor()"
                                 (ngModelChange)="precioEditValor.set(+$event)" min="1" step="100" />
-                            <button type="button" class="btn-sm btn-ok" (click)="guardarPrecio(f)">
-                                OK
-                            </button>
-                            <button type="button" class="btn-sm" (click)="editandoPrecioId.set(null)">
-                                ✕
-                            </button>
+                            <button type="button" class="btn-sm btn-ok" (click)="guardarPrecio(f)">OK</button>
+                            <button type="button" class="btn-sm" (click)="editandoPrecioId.set(null)">✕</button>
                         </div>
                         } @else {
                         <strong>${{ f.precio_base }}</strong>
@@ -241,10 +236,14 @@
                             <button type="button" class="btn-sm" (click)="iniciarEdicionPrecio(f)">
                                 Editar precio
                             </button>
-                            <button type="button" class="btn-sm btn-warn" (click)="cancelarFuncion(f)">
-                                Cancelar
+                            }
+                            @if (esFuncionFuturaCancelable(f)) {
+                            <button type="button" class="btn-sm btn-warn" [disabled]="cancelandoFuncion()"
+                                (click)="abrirModalCancelarFuncion(f)">
+                                Cancelar función
                             </button>
-                            } @else {
+                            }
+                            @if (f.estado !== estadosFuncion.PROGRAMADA && !esFuncionFuturaCancelable(f)) {
                             <span class="text-muted">—</span>
                             }
                         </div>
@@ -271,11 +270,165 @@
         </div>
     </div>
     }
+
+    <!-- Reembolsos manuales pendientes (órdenes anónimas de funciones canceladas) -->
+    <section class="reembolsos-section">
+        <div class="listado-header">
+            <div>
+                <h3>Reembolsos manuales pendientes</h3>
+                <p class="text-muted sub-desc">
+                    Compras de visitantes anónimos afectadas por cancelaciones de función que requieren devolución en
+                    boletería.
+                </p>
+            </div>
+        </div>
+
+        @if (cargandoReembolsos()) {
+        <div class="estado-box">Cargando reembolsos manuales...</div>
+        } @else if (reembolsosManuales().length === 0) {
+        <div class="estado-box">No hay reembolsos manuales pendientes.</div>
+        } @else {
+        <div class="tabla-wrap">
+            <table class="tabla-admin">
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Invitado</th>
+                        <th>Email</th>
+                        <th>Monto a devolver</th>
+                        <th>Cancelada (AR)</th>
+                        <th class="th-acciones">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (rm of reembolsosManuales(); track rm.id) {
+                    <tr>
+                        <td class="nowrap"><strong>#{{ rm.numero }}</strong></td>
+                        <td>{{ rm.nombre_invitado || 'Invitado' }}</td>
+                        <td>{{ rm.email_invitado || '—' }}</td>
+                        <td class="nowrap">
+                            <strong>{{ rm.total | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
+                        </td>
+                        <td class="nowrap">{{ rm.cancelada_at ? formatearInicio(rm.cancelada_at) : '—' }}</td>
+                        <td>
+                            <div class="celda-acciones">
+                                <button type="button" class="btn-sm btn-ok" [disabled]="resolviendoOrdenId() === rm.id"
+                                    (click)="marcarReembolsoResuelto(rm)">
+                                    {{ resolviendoOrdenId() === rm.id ? 'Guardando...' : 'Marcar resuelto' }}
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
 </section>
 
 <!-- Modal Alta rápida de Película -->
 @if (modalAltaPelicula()) {
 <app-modal [titulo]="'Nueva Película'" [clase]="'modal-pelicula'" (cerrar)="modalAltaPelicula.set(false)">
     <app-alta-pelicula (cancelar)="modalAltaPelicula.set(false)" (peliculaCreada)="onPeliculaCreadaDesdeModal()" />
+</app-modal>
+}
+
+<!-- Modal Confirmación de Cancelación con Impacto Previo -->
+@if (funcionACancelar(); as fnCancel) {
+<app-modal [titulo]="'Cancelar función'" [clase]="'modal-cancelar-funcion'" (cerrar)="cerrarModalCancelarFuncion()">
+    <div class="modal-cfn-body">
+        <p class="cfn-detalle">
+            <strong>{{ fnCancel.pelicula_titulo }}</strong> · {{ fnCancel.sala_nombre }}<br />
+            <span>{{ formatearInicio(fnCancel.inicio) }} ({{ fnCancel.formato }} · {{ fnCancel.idioma }})</span>
+        </p>
+
+        @if (cargandoImpacto()) {
+        <div class="estado-box">Calculando impacto en órdenes y entradas...</div>
+        } @else if (impactoCancelacion(); as imp) {
+        @if (imp.tieneEntradasUsadas) {
+        <div class="alerta-irreversible">
+            Esta función ya tiene entradas validadas en sala y no puede cancelarse.
+        </div>
+        } @else {
+        <div class="impacto-grid">
+            <div class="impacto-card">
+                <span class="impacto-lbl">Órdenes pagadas</span>
+                <strong class="impacto-val">{{ imp.cantidadOrdenes }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Entradas vendidas</span>
+                <strong class="impacto-val">{{ imp.cantidadEntradas }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Total a acreditar</span>
+                <strong class="impacto-val">${{ imp.montoTotalAcreditar }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Órdenes anónimas</span>
+                <strong class="impacto-val">{{ imp.ordenesAnonimas }}</strong>
+            </div>
+        </div>
+
+        <div class="alerta-irreversible">
+            <strong>Acción irreversible:</strong> se cancelará la función, se acreditará el saldo a los
+            compradores registrados, se revertirán sus puntos ganados, se liberarán las butacas y se
+            notificará a cada afectado.
+        </div>
+        }
+        }
+
+        <div class="modal-cfn-footer">
+            <button type="button" class="btn-sec" [disabled]="cancelandoFuncion()"
+                (click)="cerrarModalCancelarFuncion()">
+                Volver
+            </button>
+            <button type="button" class="btn-pri btn-danger" [disabled]="
+            cargandoImpacto() ||
+            cancelandoFuncion() ||
+            !impactoCancelacion() ||
+            impactoCancelacion()?.tieneEntradasUsadas
+          " (click)="confirmarCancelacionFuncion()">
+                {{ cancelandoFuncion() ? 'Cancelando función...' : 'Confirmar cancelación definitiva' }}
+            </button>
+        </div>
+    </div>
+</app-modal>
+}
+
+<!-- Modal Resumen Post-Cancelación -->
+@if (resumenCancelacion(); as resCfn) {
+<app-modal [titulo]="'Función cancelada'" [clase]="'modal-resumen-cfn'" (cerrar)="cerrarResumenCancelacion()">
+    <div class="modal-cfn-body">
+        <p class="cfn-detalle">
+            La función de <strong>{{ resCfn.funcion.pelicula_titulo }}</strong> ({{
+            formatearInicio(resCfn.funcion.inicio) }}) fue cancelada y auditada correctamente.
+        </p>
+
+        <div class="impacto-grid">
+            <div class="impacto-card">
+                <span class="impacto-lbl">Órdenes afectadas</span>
+                <strong class="impacto-val">{{ resCfn.resultado.ordenes_afectadas }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Usuarios acreditados</span>
+                <strong class="impacto-val">{{ resCfn.resultado.usuarios_acreditados }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Monto total acreditado</span>
+                <strong class="impacto-val">${{ resCfn.resultado.monto_total_acreditado }}</strong>
+            </div>
+            <div class="impacto-card">
+                <span class="impacto-lbl">Reembolsos manuales</span>
+                <strong class="impacto-val">{{ resCfn.resultado.ordenes_manuales }}</strong>
+            </div>
+        </div>
+
+        <div class="modal-cfn-footer">
+            <button type="button" class="btn-pri" (click)="cerrarResumenCancelacion()">
+                Entendido
+            </button>
+        </div>
+    </div>
 </app-modal>
 }

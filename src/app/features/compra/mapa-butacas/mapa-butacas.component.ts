@@ -2,12 +2,14 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal, } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MAX_BUTACAS_POR_COMPRA, TIPOS_BUTACA, TIPO_BUTACA_ETIQUETAS, } from '../../../core/models/constantes';
-import { Butaca } from '../../../core/models/database.types';
+import { Butaca, ListaEsperaItem } from '../../../core/models/database.types';
 import { FuncionesService } from '../../../core/services/funciones.service';
 import { PreciosService } from '../../../core/services/precios.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ButacaOcupada, ReservasService } from '../reserva.service';
 import { CarritoService } from '../carrito.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
 
 interface FilaAgrupada {
   letra: string;
@@ -30,6 +32,9 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   private readonly preciosService = inject(PreciosService);
   private readonly toast = inject(ToastService);
   private readonly carritoService = inject(CarritoService);
+  readonly auth = inject(AuthService);
+  private readonly listaEsperaService = inject(ListaEsperaService);
+
 
   funcionId = '';
   salaId = '';
@@ -43,6 +48,42 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   readonly butacasFisicas = signal<Butaca[]>([]);
   readonly continuandoCompra = signal<boolean>(false);
   readonly procesando = signal<string[]>([]);
+
+  //Lista de espera
+  readonly miListaEspera = signal<ListaEsperaItem | null>(null);
+  readonly procesandoEspera = signal<boolean>(false);
+  readonly turnosActivosOtros = signal<number>(0);
+  readonly segundosTurnoEspera = signal<number>(0);
+  private turnoInterval: ReturnType<typeof setInterval> | null = null;
+  readonly butacasLibresEnMapa = computed(() => {
+    const total = this.butacasFisicas().length;
+    if (total === 0) return 0;
+    return Math.max(0, total - this.mapaBloqueadas().size);
+  }); 
+
+  readonly tieneMiTurnoNotificado = computed(() => {
+    const reg = this.miListaEspera();
+    return reg?.estado === 'notificado' && this.segundosTurnoEspera() > 0;
+  });
+
+  readonly bloqueadoPorTurnoActivo = computed(() => {
+    if (this.tieneMiTurnoNotificado() || this.misSeleccionadas().length > 0) {
+      return false;
+    }
+    return this.turnosActivosOtros() > 0 && this.butacasLibresEnMapa() <= this.turnosActivosOtros();
+  });
+
+  readonly tiempoTurnoFormateado = computed(() => {
+    const total = Math.max(0, this.segundosTurnoEspera());
+    const min = Math.floor(total / 60);
+    const seg = total % 60;
+    return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+  });
+
+  readonly enListaEsperaActiva = computed(() => {
+    const estado = this.miListaEspera()?.estado;
+    return estado === 'esperando' || estado === 'notificado';
+  });
 
   // Contador regresivo visible del tiempo restante de reserva
   readonly segundosRestantes = signal<number>(0);
@@ -127,7 +168,7 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
     const min = Math.floor(total / 60);
     const seg = total % 60;
     return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
-  }) 
+  })
   constructor() {
     effect(() => {
       const expiraIso = this.reservasService.vencimientoProximo();
@@ -184,6 +225,8 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
     this.mensajeError.set(null);
 
     try {
+      await this.auth.esperarInicializacion();
+
       const [datosSala, peli, funcion] = await Promise.all([
         this.funcionesService.getButacasDeFuncion(this.funcionId),
         this.funcionesService.getNombrePelicula(this.funcionId),
@@ -198,6 +241,26 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
       const resRt = await this.reservasService.inicializarTiempoReal(this.funcionId);
       if (!resRt.ok) {
         this.mensajeError.set(resRt.error);
+      }
+
+      const [resTurnos, resMiReg] = await Promise.all([
+        this.listaEsperaService.evaluarEstadoTurnosFuncion(this.funcionId),
+        this.auth.estaAutenticado()
+          ? this.listaEsperaService.obtenerMiRegistroEnFuncion(this.funcionId)
+          : Promise.resolve(null),
+      ]);
+
+      if (resTurnos.ok) {
+        this.turnosActivosOtros.set(resTurnos.data.turnosActivosOtros);
+        const registro =
+          resTurnos.data.miTurnoActivo ?? (resMiReg && resMiReg.ok ? resMiReg.data : null);
+        this.miListaEspera.set(registro);
+
+        if (registro?.estado === 'notificado' && registro.expira_at) {
+          this.iniciarCountdownTurno(registro.expira_at);
+        } else {
+          this.detenerCountdownTurno();
+        }
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Error al cargar el mapa de butacas.';
@@ -246,6 +309,13 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
         return;
       }
 
+      if (this.bloqueadoPorTurnoActivo()) {
+        this.toast.info(
+          'Las butacas liberadas están reservadas temporalmente para el siguiente cliente en lista de espera.'
+        );
+        return;
+      }
+
       const resultado = await this.reservasService.reservarButaca(this.funcionId, butaca.id);
       if (resultado.estado === 'conflicto') {
         this.toast.error('Esa butaca ya fue tomada por otra persona.');
@@ -279,9 +349,87 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.detenerCountdown();
     this.reservasService.limpiarSuscripcion();
+    this.detenerCountdownTurno();
 
     if (!this.continuandoCompra() && this.funcionId) {
       void this.reservasService.liberarPropiasDeFuncion(this.funcionId);
+    }
+  }
+
+  // Lista de espera 
+  async anotarmeEnListaEspera(): Promise<void> {
+    if (!this.funcionId || this.procesandoEspera()) return;
+    this.procesandoEspera.set(true);
+
+    try {
+      const res = await this.listaEsperaService.anotarse(this.funcionId);
+      if (!res.ok) {
+        this.toast.error(res.error);
+        return;
+      }
+      this.miListaEspera.set(res.data);
+      this.toast.exito('Te anotaste en la lista de espera. Te avisaremos en la app si se libera una butaca.');
+    } finally {
+      this.procesandoEspera.set(false);
+    }
+  }
+
+  async salirDeListaEspera(): Promise<void> {
+    const reg = this.miListaEspera();
+    if (!reg || this.procesandoEspera()) return;
+    this.procesandoEspera.set(true);
+
+    try {
+      const res = await this.listaEsperaService.darseDeBaja(reg.id);
+      if (!res.ok) {
+        this.toast.error(res.error);
+        return;
+      }
+      this.miListaEspera.set(null);
+      this.toast.info('Saliste de la lista de espera para esta función.');
+    } finally {
+      this.procesandoEspera.set(false);
+    }
+  }
+
+  //Lista espera helpers
+  private iniciarCountdownTurno(expiraIso: string | null): void {
+    this.detenerCountdownTurno();
+    if (!expiraIso) {
+      this.segundosTurnoEspera.set(0);
+      return;
+    }
+
+    const calcularSegundos = (): number =>
+      Math.ceil((new Date(expiraIso).getTime() - Date.now()) / 1000);
+
+    const inicial = calcularSegundos();
+    if (inicial <= 0) {
+      this.segundosTurnoEspera.set(0);
+      this.miListaEspera.update((prev) => (prev ? { ...prev, estado: 'vencido' } : null));
+      return;
+    }
+
+    // Seteo síncrono inmediato para que el contador y el botón habilitado aparezcan al instante
+    this.segundosTurnoEspera.set(inicial);
+
+    this.turnoInterval = setInterval(() => {
+      const diff = calcularSegundos();
+      if (diff <= 0) {
+        this.segundosTurnoEspera.set(0);
+        this.detenerCountdownTurno();
+        this.miListaEspera.update((prev) => (prev ? { ...prev, estado: 'vencido' } : null));
+        this.toast.info('Tu turno de 15 minutos en lista de espera venció y pasó al siguiente.');
+        return;
+      }
+      this.segundosTurnoEspera.set(diff);
+    }, 1000);
+  }
+
+  private detenerCountdownTurno(): void {
+    if (this.turnoInterval) {
+      clearInterval(this.turnoInterval);
+      this.turnoInterval = null;
     }
   }
 }

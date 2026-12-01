@@ -3,7 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '../../../core/services/toast.service';
-import { AdminConfigService, Cupon } from '../admin-config.service';
+import { AdminConfigService, Cupon } from '../services/admin-config.service';
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],

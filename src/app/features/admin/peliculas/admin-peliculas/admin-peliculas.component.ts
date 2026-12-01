@@ -62,7 +62,21 @@ private readonly peliculasService = inject(PeliculasService);
     return this.generos().slice(inicio, inicio + this.tamanioPaginaGeneros);
   });
 
+  //PROPUESTAS
+  readonly precargaPropuesta = signal<{ titulo: string; sinopsis: string } | null>(null);
+
   ngOnInit(): void {
+    const state = typeof history !== 'undefined' ? (history.state as { propuestaPrecarga?: { titulo: string; descripcion: string } }) : null;
+    if (state?.propuestaPrecarga) {
+      this.precargaPropuesta.set({
+        titulo: state.propuestaPrecarga.titulo,
+        sinopsis: state.propuestaPrecarga.descripcion ?? '',
+      });
+      this.peliculaEnEdicion.set(null);
+      this.modalPeliculaAbierto.set(true);
+      // Limpiar el state para que al recargar la página no se reabra solo
+      history.replaceState({}, '');
+    }
     void this.cargarPeliculas();
   }
 
@@ -137,6 +151,7 @@ private readonly peliculasService = inject(PeliculasService);
   cerrarModalPelicula(): void {
     this.modalPeliculaAbierto.set(false);
     this.peliculaEnEdicion.set(null);
+    this.precargaPropuesta.set(null);
   }
 
   onPeliculaGuardada(): void {

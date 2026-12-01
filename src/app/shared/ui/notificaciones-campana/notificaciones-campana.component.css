@@ -61,14 +61,41 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--border-subtle, #2d2d3a);
 }
 
 .notif-header-actions {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.5rem;
     align-items: center;
+    flex-wrap: wrap;
+}
+
+.btn-activar-avisos {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-subtle, #3b3b4e);
+    color: var(--text-primary, #f4f4f6);
+    border-radius: 999px;
+    padding: 0.22rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-activar-avisos:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.notif-aviso-estado {
+    margin: 0;
+    padding: 0.55rem 1rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text-secondary, #a1a1b0);
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border-subtle, #2d2d3a);
 }
 
 .btn-link {
@@ -79,10 +106,6 @@
     font-size: 0.8rem;
     font-weight: 600;
     padding: 0;
-}
-
-.btn-debug {
-    color: var(--color-info, #60a5fa);
 }
 
 .notif-list {
@@ -107,6 +130,10 @@
     border-left: 3px solid var(--color-primary, #e50914);
 }
 
+.notif-item.notif-cancelada {
+    border-left: 3px solid #f59e0b;
+}
+
 .notif-item-top {
     display: flex;
     justify-content: space-between;
@@ -115,10 +142,23 @@
     margin-bottom: 0.25rem;
 }
 
+.notif-tipo-alerta {
+    color: #fbbf24;
+    font-weight: 700;
+}
+
 .notif-msg {
     margin: 0;
     font-size: 0.88rem;
     line-height: 1.35;
+}
+
+.notif-cta {
+    display: inline-block;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fbbf24;
 }
 
 .notif-empty {

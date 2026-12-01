@@ -1,0 +1,19 @@
+<section class="offline-page">
+      <div class="card offline-card" role="alert">
+        <span class="offline-icon" aria-hidden="true">📡</span>
+        <h1>Sin conexión a internet</h1>
+        <p class="subtitle">
+          Para elegir butacas, reservar entradas o confirmar un pago necesitás estar conectado, ya que la disponibilidad se verifica en tiempo real.
+        </p>
+        <p class="subtitle">
+          Podés seguir navegando la cartelera cacheada mientras recuperás la señal.
+        </p>
+
+        <div class="offline-actions">
+          <button type="button" class="btn btn-primary" (click)="reintentar()">
+            {{ pwa.online() ? 'Conexión recuperada · Volver a cartelera' : 'Reintentar conexión' }}
+          </button>
+          <a routerLink="/catalogo" class="btn btn-secondary">Ver cartelera offline</a>
+        </div>
+      </div>
+    </section>

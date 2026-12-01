@@ -1,6 +1,6 @@
 import { SlicePipe } from '@angular/common';
 import { Component, computed, effect, HostListener, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ClavePermisoAdmin } from '../../../core/auth/permisos';
 import { LoginComponent } from '../../../features/auth/login/login.component';
@@ -8,6 +8,8 @@ import { RegistroComponent } from '../../../features/auth/registro/registro.comp
 import { CuentaService } from '../../../features/cuenta/cuenta.service';
 import { ModalComponent } from '../../utilidades/modal/modal.component';
 import { NotificacionesCampanaComponent } from '../notificaciones-campana/notificaciones-campana.component';
+import { NotificacionesService } from '../../../core/services/notificaciones.service';
+import { filter } from 'rxjs';
 
 const RUTAS_ADMIN_HABILITADAS: readonly ClavePermisoAdmin[] = [
   'reportes',
@@ -15,7 +17,9 @@ const RUTAS_ADMIN_HABILITADAS: readonly ClavePermisoAdmin[] = [
   'salas',
   'funciones',
   'productos',
+  'propuestas',
   'config',
+  'espera',
 ];
 
 @Component({
@@ -36,6 +40,7 @@ export class NavbarComponent {
   readonly auth = inject(AuthService);
   private readonly cuentaService = inject(CuentaService);
   private readonly router = inject(Router);
+  private readonly notificaciones = inject(NotificacionesService);
 
   saldos = signal({ saldoPuntos: 0, saldoCredito: 0 });
   modalActivo = signal<'login' | 'register' | null>(null);
@@ -48,16 +53,31 @@ export class NavbarComponent {
     return email ? email.substring(0, 2).toUpperCase() : 'U';
   });
 
-  readonly menuAdmin = computed(() =>
-    this.auth
+  readonly puedeVerPanelAdmin = computed(() => this.auth.puedeAccederPanelAdmin());
+
+  readonly menuAdmin = computed(() => {
+    const base = this.auth
       .obtenerMenuAdmin()
-      .filter((item) => RUTAS_ADMIN_HABILITADAS.includes(item.clave))
-  );
+      .filter((item) => RUTAS_ADMIN_HABILITADAS.includes(item.clave));
+
+    if (this.auth.esAdmin()) {
+      return [
+        ...base,
+        { clave: 'roles' as ClavePermisoAdmin, etiqueta: 'Roles Configurables', ruta: '/admin/roles' },
+      ];
+    }
+    return base;
+  });
 
   constructor() {
     effect(() => {
       if (this.auth.estaAutenticado()) {
         void this.cargarSaldos();
+        this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+          if (this.auth.estaAutenticado()) {
+            void this.notificaciones.revisarAlertasEstreno();
+          }
+        });
       } else {
         this.saldos.set({ saldoPuntos: 0, saldoCredito: 0 });
       }

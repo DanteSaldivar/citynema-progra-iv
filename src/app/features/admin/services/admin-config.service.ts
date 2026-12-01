@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { SupabaseService } from '../../core/supabase.service';
+import { SupabaseService } from '../../../core/supabase.service';
 
 export interface Cupon {
   id?: string;

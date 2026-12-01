@@ -7,8 +7,11 @@ export type ClavePermisoAdmin =
   | 'productos'
   | 'cupones'
   | 'recompensas'
+  | 'propuestas'
+  | 'espera'
   | 'auditoria'
-  | 'config';
+  | 'config'
+  | 'roles';
 
 export interface DefinicionPermisoAdmin {
   etiqueta: string;
@@ -24,8 +27,11 @@ export const PERMISOS_ADMIN: Record<ClavePermisoAdmin, DefinicionPermisoAdmin> =
   productos: { etiqueta: 'Candy Bar y Combos', ruta: '/admin/productos' },
   cupones: { etiqueta: 'Cupones y Promociones', ruta: '/admin/cupones' },
   recompensas: { etiqueta: 'Recompensas y Puntos', ruta: '/admin/recompensas' },
+  propuestas: { etiqueta: 'Propuestas de Películas', ruta: '/admin/propuestas' },
+  espera: { etiqueta: 'Listas de Espera', ruta: '/admin/espera' },
   auditoria: { etiqueta: 'Log de Auditoría', ruta: '/admin/auditoria' },
   config: { etiqueta: 'Configuración General', ruta: '/admin/configuracion' },
+  roles: { etiqueta: 'Roles Configurables', ruta: '/admin/roles' },
 };
 
 export interface ItemMenuAdmin {
@@ -33,3 +39,7 @@ export interface ItemMenuAdmin {
   etiqueta: string;
   ruta: string;
 }
+
+export const CLAVES_PERMISO_ADMIN: readonly ClavePermisoAdmin[] = Object.keys(
+  PERMISOS_ADMIN
+) as ClavePermisoAdmin[];

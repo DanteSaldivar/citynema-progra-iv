@@ -2,62 +2,151 @@
     <div class="card validacion-card">
         <h2 class="text-center">Control de Acceso</h2>
 
-        <!-- Pestañas para elegir qué validar -->
-        <div class="tabs">
-            <button class="tab-btn" [class.active]="tipo() === 'entrada'" (click)="tipo.set('entrada')">
-                🎟️ Entrada de Cine
+        <!-- Pestañas para elegir qué validar con un toque -->
+        <div class="tabs" role="tablist">
+            <button type="button" role="tab" class="tab-btn" [class.active]="tipo() === modos.ENTRADA"
+                [attr.aria-selected]="tipo() === modos.ENTRADA" (click)="cambiarModo(modos.ENTRADA)">
+                🎟️ Validar entrada (sala)
             </button>
-            <button class="tab-btn" [class.active]="tipo() === 'candy'" (click)="tipo.set('candy')">
-                🍿 Candy Bar
+            <button type="button" role="tab" class="tab-btn" [class.active]="tipo() === modos.CANDY"
+                [attr.aria-selected]="tipo() === modos.CANDY" (click)="cambiarModo(modos.CANDY)">
+                🍿 Entregar candy (barra)
             </button>
         </div>
 
         <div class="scanner-section">
-            <div class="camera-placeholder">
-                <p class="text-muted">📷 Área de escáner de cámara</p>
-                <small>(Integración con lector QR de dispositivo)</small>
+            <!-- Área de escáner con cámara trasera -->
+            <div class="camera-placeholder" [class.camera-live]="camaraActiva()">
+                @if (!camaraActiva()) {
+                <p class="text-muted">📷 Escáner QR con cámara</p>
+                <button type="button" class="btn btn-outline mt-sm" (click)="iniciarCamara()">
+                    Activar cámara
+                </button>
+                }
+
+                <video #videoElement class="scanner-video" [hidden]="!camaraActiva()" muted playsinline></video>
+
+                @if (camaraActiva()) {
+                <button type="button" class="btn btn-sm btn-outline btn-stop-cam" (click)="detenerCamara()">
+                    Detener cámara
+                </button>
+                }
             </div>
 
+            @if (errorCamara()) {
+            <div class="alert-warning" role="status">
+                <p>{{ errorCamara() }}</p>
+            </div>
+            }
+
+            <!-- Ingreso manual siempre visible -->
             <div class="manual-input-section">
-                <label>Ingreso manual de código (Falla de lector):</label>
+                <label for="codigo_manual_staff">
+                    {{
+                    tipo() === modos.ENTRADA
+                    ? 'Ingreso manual de código (Falla de lector):'
+                    : 'Código de Candy o de cualquier entrada de la orden:'
+                    }}
+                </label>
                 <div class="input-group">
-                    <input type="text" class="input-control w-100" placeholder="Ej: 123e4567-e89b..."
-                        [(ngModel)]="codigoManual" (keyup.enter)="validarCodigo()">
-                    <button class="btn btn-primary" [disabled]="procesando() || !codigoManual"
+                    <input id="codigo_manual_staff" type="text" class="input-control w-100"
+                        placeholder="Ej: 123e4567-e89b..." [(ngModel)]="codigoManual" (keyup.enter)="validarCodigo()" />
+                    <button type="button" class="btn btn-primary" [disabled]="procesando() || !codigoManual.trim()"
                         (click)="validarCodigo()">
-                        Validar
+                        {{ procesando() ? 'Buscando...' : 'Validar' }}
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Resultados de la validación -->
+        <!-- Resultado exitoso (verde grande) -->
         @if (resultadoExito()) {
-        <div class="alert-success mt-lg">
-            <h3>✅ ¡Validación Exitosa!</h3>
-            @if (tipo() === 'entrada') {
-            <p><strong>Película:</strong> {{ datosEntrada()?.funciones?.peliculas?.titulo }}</p>
-            <p><strong>Función:</strong> {{ datosEntrada()?.funciones?.inicio | date:'dd/MM HH:mm' }}</p>
-            <p><strong>Butaca:</strong> Fila {{ datosEntrada()?.tipo_butaca | uppercase }}</p>
-            @if (datosEntrada()?.requiere_adulto) {
-            <p class="text-warning">⚠️ Requiere acompañante adulto.</p>
+        <div class="alert-success mt-lg" role="status">
+            <h3>✅ {{ mensajeExito() || '¡Validación Exitosa!' }}</h3>
+
+            @if (tipo() === modos.ENTRADA && evaluacionEntrada()?.detalle; as det) {
+            <p><strong>Película:</strong> {{ det.peliculaTitulo }}</p>
+            <p><strong>Sala:</strong> {{ det.salaNombre }}</p>
+            <p><strong>Función:</strong> {{ det.funcionFechaHoraAR }}</p>
+            <p><strong>Butaca:</strong> {{ det.butacaEtiqueta }}</p>
+            @if (det.requiereAdulto) {
+            <p class="text-warning">⚠️ Debe ir un adulto (solicitar DNI / verificar acompañante).</p>
             }
-            } @else {
-            <p><strong>Orden de Candy:</strong> Confirmada</p>
+            } @else if (evaluacionCandy(); as candy) {
+            <p><strong>Orden #{{ candy.numeroOrden }}:</strong> Entregada</p>
             <ul>
-                @for (item of datosCandy()?.orden_productos; track $index) {
-                <li>{{ item.cantidad }}x {{ item.productos?.nombre || 'Combo' }}</li>
+                @for (item of candy.items; track $index) {
+                <li>{{ item.cantidad }}x {{ item.nombre }}</li>
                 }
             </ul>
             }
+
+            <button type="button" class="btn btn-primary w-100 mt-sm" (click)="escanearSiguiente()">
+                Escanear siguiente
+            </button>
         </div>
         }
 
+        <!-- Vista previa de pedido de Candy listo para entregar -->
+        @if (!resultadoExito() && evaluacionCandy(); as evCandy) {
+        @if (evCandy.estado === 'listo_para_entregar') {
+        <div class="candy-preview mt-lg">
+            <h3>🍿 Orden #{{ evCandy.numeroOrden }} · Detalle a entregar</h3>
+            <ul>
+                @for (item of evCandy.items; track $index) {
+                <li>
+                    <strong>{{ item.cantidad }}x</strong> {{ item.nombre }}
+                </li>
+                }
+            </ul>
+            <button type="button" class="btn btn-primary w-100 mt-sm" [disabled]="procesando()"
+                (click)="confirmarEntregaCandy(evCandy)">
+                {{ procesando() ? 'Registrando entrega...' : 'Confirmar entrega de candy' }}
+            </button>
+        </div>
+        }
+        }
+
+        <!-- Resultado rechazado (rojo grande) -->
         @if (mensajeError()) {
-        <div class="alert-error mt-lg">
+        <div class="alert-error mt-lg" role="alert">
             <h3>❌ Acceso Denegado</h3>
             <p>{{ mensajeError() }}</p>
+
+            @if (evaluacionEntrada()?.detalle; as detErr) {
+            <p class="mt-sm">
+                <strong>{{ detErr.peliculaTitulo }}</strong> · {{ detErr.salaNombre }} · Butaca
+                {{ detErr.butacaEtiqueta }}
+            </p>
+            }
+
+            <button type="button" class="btn btn-outline w-100 mt-sm" (click)="escanearSiguiente()">
+                Escanear siguiente
+            </button>
         </div>
         }
     </div>
+
+    <!-- Modal confirmación para función de otro día o ya finalizada (DECISIÓN PROPIA) -->
+    @if (modalConfirmacionFecha(); as entradaFecha) {
+    <div class="modal-backdrop" (click)="cerrarModalFecha()">
+        <div class="card modal-card" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
+            <h3>⚠️ Ingreso anticipado</h3>
+            <p class="mt-sm">{{ mensajeModalFecha() }}</p>
+            <p class="mt-sm">
+                <strong>{{ entradaFecha.peliculaTitulo }}</strong> · {{ entradaFecha.salaNombre }} ·
+                Butaca {{ entradaFecha.butacaEtiqueta }}
+            </p>
+            <div class="modal-actions mt-lg">
+                <button type="button" class="btn btn-outline" (click)="cerrarModalFecha()">
+                    Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" [disabled]="procesando()"
+                    (click)="confirmarIngresoForzado(entradaFecha)">
+                    Autorizar ingreso igual
+                </button>
+            </div>
+        </div>
+    </div>
+    }
 </div>

@@ -46,9 +46,46 @@
     </div>
 
     @if (funcionAgotada()) {
-    <!-- TODO (Fase posterior - RF-ESP-01): Habilitar botón "Anotarme en lista de espera" cuando la función esté agotada -->
+    @if (miListaEspera()?.estado === 'notificado' && segundosTurnoEspera() > 0) {
+    <div class="alert-turno-activo" role="status" aria-live="polite">
+        <strong>🎟️ ¡Es tu turno de lista de espera!</strong>
+        Tenés <strong>{{ tiempoTurnoFormateado() }}</strong> para seleccionar tu butaca y completar la compra.
+    </div>
+    } @else if (bloqueadoPorTurnoActivo()) {
     <div class="alert-agotada" role="status">
-        <strong>Función agotada:</strong> no quedan butacas disponibles para este horario.
+        <strong>Butaca reservada por lista de espera:</strong> las butacas liberadas están reservadas temporalmente (15
+        min) para los usuarios con turno activo en lista de espera.
+    </div>
+    }
+    <div class="alert-agotada" role="status">
+        <div>
+            <strong>Función agotada:</strong> no quedan butacas disponibles para este horario.
+        </div>
+
+        @if (auth.estaAutenticado()) {
+        @if (enListaEsperaActiva()) {
+        <div class="espera-actions">
+            <span class="badge-espera">
+                ✓ Ya estás anotado en la lista de espera
+                (<a routerLink="/cuenta">ver mi posición</a>)
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="procesandoEspera()"
+                (click)="salirDeListaEspera()">
+                {{ procesandoEspera() ? 'Procesando...' : 'Salir de la lista' }}
+            </button>
+        </div>
+        } @else {
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="procesandoEspera()"
+            (click)="anotarmeEnListaEspera()">
+            {{ procesandoEspera() ? 'Anotando...' : 'Anotarme en lista de espera' }}
+        </button>
+        }
+        } @else {
+        <p class="espera-anonimo-nota">
+            La lista de espera es exclusiva para clientes registrados porque requiere enviarte una notificación en la
+            app cuando se libere un lugar.
+        </p>
+        }
     </div>
     }
 
@@ -71,9 +108,10 @@
                         [class.mio]="misSeleccionadas().includes(b.id)" [class.procesando]="procesando().includes(b.id)"
                         [attr.aria-label]="ariaLabelButaca(b)" [attr.aria-pressed]="misSeleccionadas().includes(b.id)"
                         [disabled]="
-                    estadoButaca(b.id) === 'ocupada' ||
-                    estadoButaca(b.id) === 'reservada' ||
-                    procesando().includes(b.id)
+                        (!tieneMiTurnoNotificado() && bloqueadoPorTurnoActivo()) ||
+                        estadoButaca(b.id) === 'ocupada' ||
+                        estadoButaca(b.id) === 'reservada' ||
+                        procesando().includes(b.id)
                   " (click)="toggleButaca(b)">
                         @if (misSeleccionadas().includes(b.id)) {
                         <i class="fa-solid fa-check"></i>
@@ -100,9 +138,10 @@
                         [class.mio]="misSeleccionadas().includes(b.id)" [class.procesando]="procesando().includes(b.id)"
                         [attr.aria-label]="ariaLabelButaca(b)" [attr.aria-pressed]="misSeleccionadas().includes(b.id)"
                         [disabled]="
-                    estadoButaca(b.id) === 'ocupada' ||
-                    estadoButaca(b.id) === 'reservada' ||
-                    procesando().includes(b.id)
+                        (!tieneMiTurnoNotificado() && bloqueadoPorTurnoActivo()) ||
+                        estadoButaca(b.id) === 'ocupada' ||
+                        estadoButaca(b.id) === 'reservada' ||
+                        procesando().includes(b.id)
                   " (click)="toggleButaca(b)">
                         @if (misSeleccionadas().includes(b.id)) {
                         <i class="fa-solid fa-check"></i>
@@ -129,9 +168,10 @@
                         [class.mio]="misSeleccionadas().includes(b.id)" [class.procesando]="procesando().includes(b.id)"
                         [attr.aria-label]="ariaLabelButaca(b)" [attr.aria-pressed]="misSeleccionadas().includes(b.id)"
                         [disabled]="
-                    estadoButaca(b.id) === 'ocupada' ||
-                    estadoButaca(b.id) === 'reservada' ||
-                    procesando().includes(b.id)
+                        (!tieneMiTurnoNotificado() && bloqueadoPorTurnoActivo()) ||
+                        estadoButaca(b.id) === 'ocupada' ||
+                        estadoButaca(b.id) === 'reservada' ||
+                        procesando().includes(b.id)
                   " (click)="toggleButaca(b)">
                         @if (misSeleccionadas().includes(b.id)) {
                         <i class="fa-solid fa-check"></i>

@@ -1,0 +1,179 @@
+.admin-propuestas-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.page-header h2 {
+    margin: 0 0 0.25rem;
+}
+
+.input-ctrl {
+    background: var(--color-surface, #161822);
+    color: var(--color-text, #f9fafb);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.15));
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+}
+
+.tabla-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border-radius: 10px;
+}
+
+.tabla-admin {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.tabla-admin th,
+.tabla-admin td {
+    padding: 0.75rem 0.85rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+
+.resumen-motivo {
+    display: block;
+    max-width: 340px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.celda-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.btn-sm,
+.btn-sec {
+    padding: 0.42rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.2));
+    background: transparent;
+    color: inherit;
+}
+
+.btn-ok {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #6ee7b7;
+}
+
+.btn-warn {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+}
+
+.btn-sm:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.badge-estado {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge-pendiente {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+}
+
+.badge-aceptada {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+}
+
+.badge-rechazada {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.detalle-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.detalle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.bloque-detalle {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+}
+
+.bloque-detalle p {
+    margin: 0.35rem 0 0;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-bg, #0d0f17);
+    color: var(--color-text, #f9fafb);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.16));
+    border-radius: 8px;
+    padding: 0.6rem;
+    font: inherit;
+}
+
+.modal-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.estado-box {
+    padding: 1.5rem;
+    text-align: center;
+    border-radius: 10px;
+    background: var(--color-surface, #161822);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}

@@ -4,7 +4,7 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { CategoriaProducto, Producto, } from '../../../../app/core/models/database.types';
 import { ToastService } from '../../../../app/core/services/toast.service';
 import { ModalComponent } from '../../../../app/shared/utilidades/modal/modal.component';
-import { AdminCandyService, ComboAdminItem, ProductoAdminItem, } from '../admin-candy.service';
+import { AdminCandyService, ComboAdminItem, ProductoAdminItem, } from '../services/admin-candy.service';
 
 type PestanaCandy = 'productos' | 'categorias' | 'combos';
 

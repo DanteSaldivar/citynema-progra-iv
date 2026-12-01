@@ -4,6 +4,7 @@ import { ESTADOS_ENTRADA, ESTADOS_FUNCION, ESTADOS_ORDEN, ESTADOS_PELICULA, } fr
 import { SupabaseService } from '../../core/supabase.service';
 import { Result, fail, ok } from '../../core/utils/result';
 import { traducirError } from '../../core/utils/errores';
+import { fechaYMDAR, hoyAR } from '../../core/utils/fechas';
 
 export interface PeliculaConGeneros extends Pelicula {
   generos: Genero[];
@@ -46,17 +47,19 @@ export class CatalogoService {
   }
 
   /**
-   * RF-CAT-01: Top 3 películas más vendidas activas en cartelera.
+   * Top 3 películas más vendidas activas en cartelera.
    * Cuenta entradas 'valida' o 'usada' excluyendo entradas y órdenes 'cancelada'.
    * Si hay menos de 3 películas con ventas, completa con destacadas activas en cartelera.
    */
   async getTop3Vendidas(): Promise<Result<PeliculaVentas[]>> {
+    const hoy = hoyAR();
     const [resPelis, resEntradas] = await Promise.all([
       this.supabase.client
         .from('peliculas')
         .select('*, pelicula_generos(generos(id, nombre, slug))')
         .eq('activa', true)
-        .eq('estado', ESTADOS_PELICULA.EN_CARTELERA as EstadoPelicula)
+        .neq('estado', ESTADOS_PELICULA.FINALIZADA)
+        .or(`estado.eq.${ESTADOS_PELICULA.EN_CARTELERA},fecha_estreno.lte.${hoy}`)
         .order('orden_destacada', { ascending: true, nullsFirst: false })
         .order('id', { ascending: true }),
       this.supabase.client
@@ -67,27 +70,17 @@ export class CatalogoService {
         .neq('ordenes.estado', ESTADOS_ORDEN.CANCELADA as EstadoOrden),
     ]);
 
-    if (resPelis.error) {
-      return fail(traducirError(resPelis.error));
-    }
-    if (resEntradas.error) {
-      return fail(traducirError(resEntradas.error));
-    }
+    if (resPelis.error) return fail(traducirError(resPelis.error));
+    if (resEntradas.error) return fail(traducirError(resEntradas.error));
 
-    const peliculas = (resPelis.data ?? []).map((r) =>
-      this.mapearGeneros(r as Record<string, unknown>)
-    );
+    const peliculas = (resPelis.data ?? []).map((r) => this.mapearGeneros(r as Record<string, unknown>));
     const conteo: Record<string, number> = {};
-    for (const p of peliculas) {
-      conteo[p.id] = 0;
-    }
+    for (const p of peliculas) conteo[p.id] = 0;
 
     for (const ent of resEntradas.data ?? []) {
       const fn = (ent as unknown as { funciones?: { pelicula_id?: string } }).funciones;
       const pid = fn?.pelicula_id;
-      if (pid && conteo[pid] !== undefined) {
-        conteo[pid]++;
-      }
+      if (pid && conteo[pid] !== undefined) conteo[pid]++;
     }
 
     const conVentas = peliculas
@@ -96,21 +89,12 @@ export class CatalogoService {
       .sort((a, b) => b.entradas_vendidas - a.entradas_vendidas || a.id.localeCompare(b.id))
       .slice(0, 3);
 
-    if (conVentas.length >= 3) {
-      return ok(conVentas);
-    }
+    if (conVentas.length >= 3) return ok(conVentas);
 
-    // Completar con destacadas en cartelera (y si aún faltan, con el resto en cartelera)
     const idsUsados = new Set(conVentas.map((p) => p.id));
     const destacadasRelleno = peliculas
       .filter((p) => p.destacada && !idsUsados.has(p.id))
-      .map(
-        (p): PeliculaVentas => ({
-          ...p,
-          entradas_vendidas: 0,
-          es_relleno_destacada: true,
-        })
-      );
+      .map((p): PeliculaVentas => ({ ...p, entradas_vendidas: 0, es_relleno_destacada: true }));
 
     const resultado = [...conVentas, ...destacadasRelleno].slice(0, 3);
     if (resultado.length < 3) {
@@ -126,41 +110,39 @@ export class CatalogoService {
   }
 
   /**
-   * RF-CAT-02: Películas destacadas activas en cartelera ordenadas por orden_destacada.
+   * Películas destacadas activas en cartelera ordenadas por orden_destacada.
    */
   async getPeliculasDestacadas(): Promise<Result<PeliculaConGeneros[]>> {
+    const hoy = hoyAR();
     const { data, error } = await this.supabase.client
       .from('peliculas')
       .select('*, pelicula_generos(generos(id, nombre, slug))')
       .eq('activa', true)
       .eq('destacada', true)
-      .eq('estado', ESTADOS_PELICULA.EN_CARTELERA as EstadoPelicula)
+      .neq('estado', ESTADOS_PELICULA.FINALIZADA)
+      .or(`estado.eq.${ESTADOS_PELICULA.EN_CARTELERA},fecha_estreno.lte.${hoy}`)
       .order('orden_destacada', { ascending: true, nullsFirst: false })
       .order('id', { ascending: true });
 
-    if (error) {
-      return fail(traducirError(error));
-    }
-
+    if (error) return fail(traducirError(error));
     return ok((data ?? []).map((r) => this.mapearGeneros(r as Record<string, unknown>)));
   }
 
   /**
-   * RF-CAT-01: Resto de películas activas en cartelera.
+   * Resto de películas activas en cartelera.
    */
   async getPeliculasEnCartelera(): Promise<Result<PeliculaConGeneros[]>> {
+    const hoy = hoyAR();
     const { data, error } = await this.supabase.client
       .from('peliculas')
       .select('*, pelicula_generos(generos(id, nombre, slug))')
       .eq('activa', true)
-      .eq('estado', ESTADOS_PELICULA.EN_CARTELERA as EstadoPelicula)
+      .neq('estado', ESTADOS_PELICULA.FINALIZADA)
+      .or(`estado.eq.${ESTADOS_PELICULA.EN_CARTELERA},fecha_estreno.lte.${hoy}`)
       .order('fecha_estreno', { ascending: false })
       .order('id', { ascending: true });
 
-    if (error) {
-      return fail(traducirError(error));
-    }
-
+    if (error) return fail(traducirError(error));
     return ok((data ?? []).map((r) => this.mapearGeneros(r as Record<string, unknown>)));
   }
 
@@ -168,18 +150,17 @@ export class CatalogoService {
    * Próximos estrenos activos (estado = 'proximamente').
    */
   async getPeliculasProximamente(): Promise<Result<PeliculaConGeneros[]>> {
+    const hoy = hoyAR();
     const { data, error } = await this.supabase.client
       .from('peliculas')
       .select('*, pelicula_generos(generos(id, nombre, slug))')
       .eq('activa', true)
       .eq('estado', ESTADOS_PELICULA.PROXIMAMENTE as EstadoPelicula)
+      .gt('fecha_estreno', hoy)
       .order('fecha_estreno', { ascending: true })
       .order('id', { ascending: true });
 
-    if (error) {
-      return fail(traducirError(error));
-    }
-
+    if (error) return fail(traducirError(error));
     return ok((data ?? []).map((r) => this.mapearGeneros(r as Record<string, unknown>)));
   }
 

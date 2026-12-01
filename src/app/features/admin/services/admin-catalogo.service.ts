@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { CategoriaProducto, Combo, Producto, } from '../../core/models/database.types';
-import { SupabaseService } from '../../core/supabase.service';
-import { traducirError } from '../../core/utils/errores';
-import { Result, fail, ok } from '../../core/utils/result';
+import { CategoriaProducto, Combo, Producto, } from '../../../core/models/database.types';
+import { SupabaseService } from '../../../core/supabase.service';
+import { traducirError } from '../../../core/utils/errores';
+import { Result, fail, ok } from '../../../core/utils/result';
 
 export interface ComboItemPublico {
   producto_id: string;

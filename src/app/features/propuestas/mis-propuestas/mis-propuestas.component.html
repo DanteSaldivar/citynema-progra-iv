@@ -1,0 +1,138 @@
+<section class="propuestas-page">
+    <header class="page-header">
+        <div>
+            <a routerLink="/cuenta" class="back-link">← Volver a mi cuenta</a>
+            <h1>Propuestas de películas</h1>
+            <p class="subtitle">
+                Sugerí títulos que te gustaría ver en la cartelera de cityNema.
+            </p>
+        </div>
+    </header>
+
+    @if (cargando()) {
+    <div class="estado-box" role="status">Cargando tus propuestas...</div>
+    } @else if (errorCarga()) {
+    <div class="estado-box estado-err" role="alert">
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="btn-sec" (click)="cargarPropuestas()">Reintentar</button>
+    </div>
+    } @else {
+    <!-- RF-PRO-02 / RN-X1: Si tiene una propuesta pendiente, mostramos su estado en lugar del form -->
+    @if (propuestaPendiente(); as pendiente) {
+    <article class="card-pendiente" aria-live="polite">
+        <div class="pendiente-head">
+            <span class="badge-estado badge-pendiente">{{ etiquetaEstado(pendiente.estado) }}</span>
+            <small class="text-muted">Enviada el {{ formatearFechaAR(pendiente.created_at) }}</small>
+        </div>
+        <h2>{{ pendiente.titulo }}</h2>
+        @if (pendiente.descripcion) {
+        <p class="texto-bloque">{{ pendiente.descripcion }}</p>
+        }
+        <p class="motivo-box">
+            <strong>Tu motivo:</strong> {{ pendiente.motivo }}
+        </p>
+        <p class="nota-limite">
+            Podés tener una propuesta pendiente a la vez. Apenas administración la resuelva, vas a
+            poder enviar una nueva sugerencia.
+        </p>
+    </article>
+    } @else {
+    <!-- Formulario de nueva propuesta (RF-PRO-01) -->
+    <form class="card-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <h2>Nueva propuesta</h2>
+
+        @if (errorEnvio()) {
+        <div class="alert-error" role="alert">{{ errorEnvio() }}</div>
+        }
+
+        <div class="form-group">
+            <div class="label-row">
+                <label for="prop-titulo">Título de la película *</label>
+                <small class="contador">
+                    {{ form.controls.titulo.value.length }} / {{ maxTitulo }}
+                </small>
+            </div>
+            <input id="prop-titulo" type="text" formControlName="titulo" [maxlength]="maxTitulo"
+                placeholder="Ej. El Secreto de sus Ojos (reestreno)" [disabled]="enviando()" />
+            @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+            <small class="field-error">Ingresá el título de la película (máx. {{ maxTitulo }} caracteres).</small>
+            }
+        </div>
+
+        <div class="form-group">
+            <div class="label-row">
+                <label for="prop-descripcion">Descripción / Sinopsis breve *</label>
+                <small class="contador">
+                    {{ form.controls.descripcion.value.length }} / {{ maxDescripcion }}
+                </small>
+            </div>
+            <textarea id="prop-descripcion" rows="3" formControlName="descripcion" [maxlength]="maxDescripcion"
+                placeholder="Contanos brevemente de qué trata, director o año..." [disabled]="enviando()"></textarea>
+            @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
+            <small class="field-error">La descripción es obligatoria (máx. {{ maxDescripcion }} caracteres).</small>
+            }
+        </div>
+
+        <div class="form-group">
+            <div class="label-row">
+                <label for="prop-motivo">¿Por qué querés verla en nuestro cine? *</label>
+                <small class="contador">
+                    {{ form.controls.motivo.value.length }} / {{ maxMotivo }}
+                </small>
+            </div>
+            <textarea id="prop-motivo" rows="3" formControlName="motivo" [maxlength]="maxMotivo"
+                placeholder="Ej. Nunca se proyectó en formato 3D en la zona y hay mucha expectativa..."
+                [disabled]="enviando()"></textarea>
+            @if (form.controls.motivo.touched && form.controls.motivo.invalid) {
+            <small class="field-error">Contanos el motivo (máx. {{ maxMotivo }} caracteres).</small>
+            }
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-pri" [disabled]="enviando()">
+                {{ enviando() ? 'Enviando propuesta...' : 'Enviar propuesta' }}
+            </button>
+        </div>
+    </form>
+    }
+
+    <!-- Listado propio (RF-PRO-03) -->
+    <section class="historial-propuestas">
+        <h2>Mis propuestas enviadas ({{ propuestas().length }})</h2>
+
+        @if (propuestas().length === 0) {
+        <div class="estado-box">
+            Todavía no enviaste ninguna propuesta de película.
+        </div>
+        } @else {
+        <div class="lista-cards">
+            @for (p of propuestas(); track p.id) {
+            <article class="propuesta-item">
+                <div class="item-top">
+                    <h3>{{ p.titulo }}</h3>
+                    <span class="badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
+                        [class.badge-aceptada]="p.estado === 'aceptada'"
+                        [class.badge-rechazada]="p.estado === 'rechazada'">
+                        {{ etiquetaEstado(p.estado) }}
+                    </span>
+                </div>
+
+                @if (p.descripcion) {
+                <p class="item-desc">{{ p.descripcion }}</p>
+                }
+
+                <p class="item-motivo"><strong>Motivo:</strong> {{ p.motivo }}</p>
+
+                <footer class="item-meta">
+                    <span>Enviada: {{ formatearFechaAR(p.created_at) }}</span>
+                    @if (p.resuelta_at) {
+                    <span>· Resuelta: {{ formatearFechaAR(p.resuelta_at) }}</span>
+                    }
+                </footer>
+            </article>
+            }
+        </div>
+        }
+    </section>
+    }
+</section>
