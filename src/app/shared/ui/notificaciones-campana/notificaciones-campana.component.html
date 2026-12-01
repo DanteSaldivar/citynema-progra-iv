@@ -1,7 +1,7 @@
 <div class="notif-wrapper">
     <button type="button" class="notif-trigger" aria-label="Abrir notificaciones" [attr.aria-expanded]="abierto()"
         (click)="togglePanel()">
-        <span aria-hidden="true">🔔</span>
+        <span aria-hidden="true"><i class="fa-solid fa-bell"></i></span>
         @if (notifService.noLeidas() > 0) {
         <span class="notif-badge">{{ notifService.noLeidas() }}</span>
         }
@@ -10,11 +10,11 @@
     @if (abierto()) {
     <div class="notif-panel" role="region" aria-label="Notificaciones">
         <div class="notif-header">
-            <strong>Notificaciones</strong>
+            <strong class="notif-titulo">Notificaciones</strong>
             <div class="notif-header-actions">
                 @if (avisosNavegador.puedeMostrarBotonActivar()) {
-                <button type="button" class="btn-activar-avisos" [disabled]="avisosNavegador.solicitando()"
-                    (click)="activarAvisosNavegador()">
+                <button type="button" class="btn btn-sm btn-secondary btn-activar-avisos"
+                    [disabled]="avisosNavegador.solicitando()" (click)="activarAvisosNavegador()">
                     Activar avisos
                 </button>
                 }
@@ -39,7 +39,7 @@
         @if (notifService.cargando()) {
         <p class="notif-empty">Cargando avisos...</p>
         } @else if (notifService.error()) {
-        <p class="notif-empty notif-err">{{ notifService.error() }}</p>
+        <p class="estado-error notif-empty notif-err" role="alert">{{ notifService.error() }}</p>
         } @else if (notifService.lista().length === 0) {
         <p class="notif-empty">No tenés notificaciones por el momento.</p>
         } @else {

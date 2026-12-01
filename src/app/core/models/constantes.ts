@@ -283,15 +283,13 @@ export const PERMISOS_ADMIN = {
   PELICULAS: 'peliculas',
   SALAS: 'salas',
   FUNCIONES: 'funciones',
-  CANDY: 'candy',
+  CANDY: 'productos',
   CUPONES: 'cupones',
   RECOMPENSAS: 'recompensas',
-  PRECIOS: 'precios',
   PROPUESTAS: 'propuestas',
   ESPERA: 'espera',
   REPORTES: 'reportes',
   AUDITORIA: 'auditoria',
-  ROLES: 'roles',
 } as const;
 
 export type PermisoAdmin = (typeof PERMISOS_ADMIN)[keyof typeof PERMISOS_ADMIN];
@@ -300,15 +298,13 @@ export const PERMISO_ADMIN_ETIQUETAS: Record<PermisoAdmin, string> = {
   peliculas: 'Películas y géneros',
   salas: 'Salas y butacas',
   funciones: 'Programación de funciones',
-  candy: 'Candy bar (productos y combos)',
+  productos: 'Candy bar (productos y combos)',
   cupones: 'Cupones de descuento',
   recompensas: 'Recompensas y fidelización',
-  precios: 'Precios y preventa',
   propuestas: 'Propuestas de películas',
   espera: 'Listas de espera',
   reportes: 'Reportes y facturación',
   auditoria: 'Log de auditoría',
-  roles: 'Roles configurables (solo admin base)',
 };
 
 export const ESTADOS_PROPUESTA = {

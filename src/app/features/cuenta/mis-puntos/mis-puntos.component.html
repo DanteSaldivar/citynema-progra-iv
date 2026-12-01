@@ -1,44 +1,49 @@
 <section class="mis-puntos-page">
     <header class="page-header">
         <div>
-            <h1>Mis puntos y recompensas</h1>
+            <h1 class="puntos-title">Mis puntos y recompensas</h1>
             <p class="subtitle">
                 Acumulás <strong>{{ puntosPorPeso() }} {{ puntosPorPeso() === 1 ? 'punto' : 'puntos' }}</strong>
                 por cada <strong>$1</strong> abonado en tus compras (intransferibles).
             </p>
         </div>
         <div class="header-links">
-            <a routerLink="/cuenta/mis-compras" class="btn btn-outline">Mis compras</a>
-            <a routerLink="/catalogo" class="btn btn-primary">Ir a cartelera</a>
+            <a routerLink="/cuenta" fragment="compras-beneficios" class="btn btn-secondary header-btn">Mi cuenta</a>
+            <a routerLink="/catalogo" class="btn btn-action-primary header-btn">Ir a cartelera</a>
         </div>
     </header>
 
     <!-- Tarjeta de saldo principal -->
     <div class="card saldo-banner">
-        <div>
+        <div class="saldo-principal">
             <span class="saldo-label">Tu saldo disponible</span>
             <strong class="saldo-numero">{{ saldoPuntos() }} pts</strong>
         </div>
         <div class="saldo-meta">
-            <span>{{ valesPendientes().length }} {{ valesPendientes().length === 1 ? 'vale pendiente' : 'vales
-                pendientes' }}</span>
+            <span class="saldo-vales-count">{{ valesPendientes().length }} {{ valesPendientes().length === 1 ? 'vale pendiente' : 'vales pendientes' }}</span>
             <small class="text-muted">Aplicables en el paso de pago (checkout).</small>
         </div>
     </div>
 
     @if (cargando()) {
-    <div class="card estado-box" role="status">Cargando puntos y catálogo de recompensas...</div>
+    <div class="loading-state estado-box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando puntos y catálogo de recompensas...</p>
+    </div>
     } @else if (errorCarga()) {
-    <div class="card estado-box error" role="alert">
+    <div class="alert-error estado-box error" role="alert">
         <p>{{ errorCarga() }}</p>
-        <button type="button" class="btn btn-primary mt-sm" (click)="cargarTodo()">Reintentar</button>
+        <button type="button" class="btn btn-action-primary mt-sm" (click)="cargarTodo()">Reintentar</button>
     </div>
     } @else {
     <!-- 1. Vales pendientes de usar (arriba, sección aparte) -->
     <section class="bloque-seccion">
-        <h2>🎟️ Tus vales pendientes de usar</h2>
+        <h2 class="bloque-titulo">
+            <i class="fa-solid fa-ticket bloque-icono" aria-hidden="true"></i>
+            <span>  Tus vales pendientes de usar</span>
+        </h2>
         @if (valesPendientes().length === 0) {
-        <div class="card estado-box">
+        <div class="empty-state card estado-box">
             <p class="text-muted">No tenés vales sin usar. Canjeá tus puntos en el catálogo de abajo.</p>
         </div>
         } @else {
@@ -46,15 +51,15 @@
             @for (vale of valesPendientes(); track vale.id) {
             <article class="card vale-card">
                 <div class="vale-top">
-                    <span class="badge badge-ok">Pendiente de usar</span>
+                    <span class="badge badge-success">Pendiente de usar</span>
                     <span class="small-desc">{{ vale.costoPuntos }} pts</span>
                 </div>
-                <h3>{{ vale.recompensaDescripcion }}</h3>
+                <h3 class="item-titulo">{{ vale.recompensaDescripcion }}</h3>
                 @if (vale.productoNombre) {
                 <p class="small-desc">Producto: <strong>{{ vale.productoNombre }}</strong></p>
                 }
                 <p class="small-desc">Canjeado el {{ formatearFechaAR(vale.createdAt) }}</p>
-                <a routerLink="/catalogo" class="btn btn-sm btn-outline mt-sm">Usar en próxima compra</a>
+                <a routerLink="/catalogo" class="btn btn-sm btn-secondary vale-btn mt-sm">Usar en próxima compra</a>
             </article>
             }
         </div>
@@ -63,9 +68,12 @@
 
     <!-- 2. Catálogo de recompensas activas -->
     <section class="bloque-seccion">
-        <h2>🎁 Catálogo de recompensas</h2>
+        <h2 class="bloque-titulo">
+            <i class="fa-solid fa-gift bloque-icono" aria-hidden="true"></i>
+            <span>  Catálogo de recompensas</span>
+        </h2>
         @if (catalogo().length === 0) {
-        <div class="card estado-box">
+        <div class="empty-state card estado-box">
             <p class="text-muted">No hay recompensas activas disponibles en este momento.</p>
         </div>
         } @else {
@@ -73,9 +81,9 @@
             @for (rec of catalogo(); track rec.id) {
             @let faltan = Math.max(0, rec.costo_puntos - saldoPuntos());
             <article class="card rec-card">
-                <div>
+                <div class="rec-cuerpo">
                     <span class="badge">{{ etiquetasTipo[rec.tipo] }}</span>
-                    <h3 class="mt-sm">{{ rec.descripcion }}</h3>
+                    <h3 class="item-titulo mt-sm">{{ rec.descripcion }}</h3>
                     @if (rec.tipo === tiposRecompensa.PRODUCTO && rec.productoNombre) {
                     <p class="small-desc">Incluye: {{ rec.productoNombre }}</p>
                     }
@@ -88,8 +96,8 @@
                     <small class="faltan-txt">Te faltan {{ faltan }} pts</small>
                     }
 
-                    <button type="button" class="btn btn-sm btn-primary w-100" [disabled]="faltan > 0 || canjeando()"
-                        (click)="abrirModalCanje(rec)">
+                    <button type="button" class="btn btn-sm btn-action-primary w-100 rec-btn"
+                        [disabled]="faltan > 0 || canjeando()" (click)="abrirModalCanje(rec)">
                         {{ faltan > 0 ? 'Puntos insuficientes' : 'Canjear' }}
                     </button>
                 </div>
@@ -101,23 +109,23 @@
 
     <!-- 3. Historial completo de canjes -->
     <section class="bloque-seccion">
-        <h2>Historial de canjes</h2>
+        <h2 class="bloque-titulo">Historial de canjes</h2>
         @if (canjes().length === 0) {
-        <div class="card estado-box">
+        <div class="empty-state card estado-box">
             <p class="text-muted">Aún no realizaste ningún canje.</p>
         </div>
         } @else {
         <div class="card lista-card">
             <ul class="items-lista">
                 @for (c of canjes(); track c.id) {
-                <li>
-                    <div>
+                <li class="lista-fila">
+                    <div class="lista-info">
                         <strong>{{ c.recompensaDescripcion }}</strong>
                         <div class="small-desc">
                             {{ formatearFechaAR(c.createdAt) }} · Costo: {{ c.costoPuntos }} pts
                         </div>
                     </div>
-                    <span class="badge" [class.badge-ok]="!c.ordenId">
+                    <span class="badge" [class.badge-success]="!c.ordenId">
                         {{ c.ordenId ? 'Usado en la orden #' + (c.numeroOrden ?? '') : 'Pendiente de usar' }}
                     </span>
                 </li>
@@ -129,17 +137,17 @@
 
     <!-- 4. Historial de movimientos de puntos (paginado) -->
     <section class="bloque-seccion">
-        <h2>Movimientos de puntos</h2>
+        <h2 class="bloque-titulo">Movimientos de puntos</h2>
         @if (movimientos().length === 0) {
-        <div class="card estado-box">
+        <div class="empty-state card estado-box">
             <p class="text-muted">Todavía no tenés movimientos de puntos registrados.</p>
         </div>
         } @else {
         <div class="card lista-card">
             <ul class="items-lista">
                 @for (mov of movimientos(); track mov.id) {
-                <li>
-                    <div>
+                <li class="lista-fila">
+                    <div class="lista-info">
                         <strong>{{ etiquetaTipoMovimiento(mov.tipo) }}</strong>
                         @if (mov.numeroOrden) {
                         <span> · Orden #{{ mov.numeroOrden }}</span>
@@ -149,7 +157,7 @@
                         }
                         <div class="small-desc">{{ formatearFechaAR(mov.createdAt) }}</div>
                     </div>
-                    <strong [class.pts-pos]="mov.puntos > 0" [class.pts-neg]="mov.puntos < 0">
+                    <strong class="mov-puntos" [class.pts-pos]="mov.puntos > 0" [class.pts-neg]="mov.puntos < 0">
                         {{ mov.puntos > 0 ? '+' : '' }}{{ mov.puntos }} pts
                     </strong>
                 </li>
@@ -158,14 +166,14 @@
         </div>
 
         @if (totalPaginasMovs() > 1) {
-        <nav class="paginacion" aria-label="Paginación de movimientos de puntos">
-            <button type="button" class="btn btn-sm btn-outline" [disabled]="paginaMovs() <= 1"
+        <nav class="pagination" aria-label="Paginación de movimientos de puntos">
+            <button type="button" class="btn btn-sm btn-secondary paginacion-btn" [disabled]="paginaMovs() <= 1"
                 (click)="cambiarPaginaMovs(paginaMovs() - 1)">
                 Anterior
             </button>
-            <span>Página {{ paginaMovs() }} de {{ totalPaginasMovs() }}</span>
-            <button type="button" class="btn btn-sm btn-outline" [disabled]="paginaMovs() >= totalPaginasMovs()"
-                (click)="cambiarPaginaMovs(paginaMovs() + 1)">
+            <span class="paginacion-info">Página {{ paginaMovs() }} de {{ totalPaginasMovs() }}</span>
+            <button type="button" class="btn btn-sm btn-secondary paginacion-btn"
+                [disabled]="paginaMovs() >= totalPaginasMovs()" (click)="cambiarPaginaMovs(paginaMovs() + 1)">
                 Siguiente
             </button>
         </nav>
@@ -178,8 +186,8 @@
     @if (recompensaACanjear(); as recModal) {
     <div class="modal-backdrop" (click)="cerrarModalCanje()">
         <div class="card modal-card" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
-            <h3>Confirmar canje de puntos</h3>
-            <p class="mt-sm">
+            <h2 class="modal-title">Confirmar canje de puntos</h2>
+            <p class="mt-sm modal-texto">
                 Vas a canjear <strong>{{ recModal.descripcion }}</strong>.
             </p>
             <div class="resumen-canje mt-sm">
@@ -192,10 +200,11 @@
             </p>
 
             <div class="modal-actions mt-sm">
-                <button type="button" class="btn btn-outline" [disabled]="canjeando()" (click)="cerrarModalCanje()">
+                <button type="button" class="btn btn-secondary" [disabled]="canjeando()" (click)="cerrarModalCanje()">
                     Cancelar
                 </button>
-                <button type="button" class="btn btn-primary" [disabled]="canjeando()" (click)="confirmarCanje()">
+                <button type="button" class="btn btn-action-primary" [disabled]="canjeando()"
+                    (click)="confirmarCanje()">
                     {{ canjeando() ? 'Canjeando...' : 'Confirmar canje' }}
                 </button>
             </div>

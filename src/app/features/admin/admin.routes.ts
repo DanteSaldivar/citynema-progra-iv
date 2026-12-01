@@ -58,15 +58,6 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
-    path: 'cupones',
-    canActivate: [permisoGuard('cupones')],
-    data: { permiso: 'cupones' },
-    loadComponent: () =>
-      import('./admin-cupones/admin-cupones.component').then(
-        (m) => m.AdminCuponesComponent
-      ),
-  },
-  {
     path: 'recompensas',
     canActivate: [permisoGuard(PERMISOS_ADMIN.RECOMPENSAS)],
     data: { permiso: PERMISOS_ADMIN.RECOMPENSAS },

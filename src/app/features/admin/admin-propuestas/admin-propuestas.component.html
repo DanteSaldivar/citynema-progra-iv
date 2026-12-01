@@ -1,8 +1,8 @@
 <section class="admin-propuestas-page">
     <header class="page-header">
         <div>
-            <h2>Propuestas de Películas</h2>
-            <p class="text-muted">
+            <h2 class="propuestas-title">Propuestas de Películas</h2>
+            <p class="subtitle">
                 Revisá las películas sugeridas por los clientes registrados, aceptalas para darlas de alta o
                 rechazalas con notificación.
             </p>
@@ -10,7 +10,7 @@
 
         <div class="filtros-bar">
             <label for="filtro-estado-prop" class="sr-only">Filtrar por estado</label>
-            <select id="filtro-estado-prop" class="input-ctrl" [ngModel]="filtroEstado()"
+            <select id="filtro-estado-prop" class="input-control input-ctrl" [ngModel]="filtroEstado()"
                 (ngModelChange)="onFiltroChange($event)">
                 <option value="pendiente">Pendientes</option>
                 <option value="aceptada">Aceptadas</option>
@@ -21,19 +21,24 @@
     </header>
 
     @if (cargando()) {
-    <div class="estado-box" role="status">Cargando propuestas...</div>
+    <div class="loading-state estado-box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando propuestas...</p>
+    </div>
     } @else if (errorCarga()) {
-    <div class="estado-box estado-err" role="alert">
+    <div class="estado-error estado-box estado-err" role="alert">
         <p>{{ errorCarga() }}</p>
-        <button type="button" class="btn-sec" (click)="cargarPropuestas()">Reintentar</button>
+        <button type="button" class="btn btn-sm btn-secondary propuestas-btn" (click)="cargarPropuestas()">
+            Reintentar
+        </button>
     </div>
     } @else if (propuestas().length === 0) {
-    <div class="estado-box">
+    <div class="empty-state estado-box">
         No hay propuestas en el estado seleccionado.
     </div>
     } @else {
-    <div class="tabla-wrap">
-        <table class="tabla-admin">
+    <div class="table-responsive tabla-wrap">
+        <table class="table tabla-admin">
             <thead>
                 <tr>
                     <th>Película sugerida</th>
@@ -47,16 +52,16 @@
                 @for (p of propuestas(); track p.id) {
                 <tr>
                     <td>
-                        <strong>{{ p.titulo }}</strong>
+                        <strong class="titulo-propuesta">{{ p.titulo }}</strong>
                         <small class="d-block text-muted resumen-motivo">{{ p.motivo }}</small>
                     </td>
                     <td>
-                        <span>{{ p.proponente_nombre }}</span>
-                        <small class="d-block text-muted">{{ p.proponente_email }}</small>
+                        <span class="proponente-nombre">{{ p.proponente_nombre }}</span>
+                        <small class="d-block text-muted proponente-email">{{ p.proponente_email }}</small>
                     </td>
                     <td class="nowrap">{{ formatearFechaAR(p.created_at) }}</td>
                     <td class="nowrap">
-                        <span class="badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
+                        <span class="badge badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
                             [class.badge-aceptada]="p.estado === 'aceptada'"
                             [class.badge-rechazada]="p.estado === 'rechazada'">
                             {{ etiquetaEstado(p.estado) }}
@@ -64,16 +69,17 @@
                     </td>
                     <td>
                         <div class="celda-acciones">
-                            <button type="button" class="btn-sm" (click)="verDetalle(p)">
+                            <button type="button" class="btn btn-sm btn-secondary propuestas-btn-sm"
+                                (click)="verDetalle(p)">
                                 Ver detalle
                             </button>
                             @if (p.estado === 'pendiente') {
-                            <button type="button" class="btn-sm btn-ok" [disabled]="procesandoId() === p.id"
-                                (click)="aceptarPropuesta(p)">
+                            <button type="button" class="btn btn-sm propuestas-btn-sm btn-ok"
+                                [disabled]="procesandoId() === p.id" (click)="aceptarPropuesta(p)">
                                 Aceptar
                             </button>
-                            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === p.id"
-                                (click)="abrirModalRechazo(p)">
+                            <button type="button" class="btn btn-sm btn-danger propuestas-btn-sm btn-warn"
+                                [disabled]="procesandoId() === p.id" (click)="abrirModalRechazo(p)">
                                 Rechazar
                             </button>
                             }
@@ -92,15 +98,15 @@
 <app-modal [titulo]="'Detalle de propuesta'" (cerrar)="cerrarDetalle()">
     <div class="detalle-modal">
         <div class="detalle-row">
-            <span class="badge-estado" [class.badge-pendiente]="det.estado === 'pendiente'"
+            <span class="badge badge-estado" [class.badge-pendiente]="det.estado === 'pendiente'"
                 [class.badge-aceptada]="det.estado === 'aceptada'" [class.badge-rechazada]="det.estado === 'rechazada'">
                 {{ etiquetaEstado(det.estado) }}
             </span>
             <small class="text-muted">{{ formatearFechaAR(det.created_at) }}</small>
         </div>
 
-        <h3>{{ det.titulo }}</h3>
-        <p class="text-muted">
+        <h3 class="detalle-titulo">{{ det.titulo }}</h3>
+        <p class="text-muted detalle-proponente">
             Propuesta por <strong>{{ det.proponente_nombre }}</strong> ({{ det.proponente_email }})
         </p>
 
@@ -118,11 +124,11 @@
 
         @if (det.estado === 'pendiente') {
         <div class="modal-footer-actions">
-            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === det.id"
-                (click)="abrirModalRechazo(det)">
+            <button type="button" class="btn btn-sm btn-danger propuestas-btn-sm btn-warn"
+                [disabled]="procesandoId() === det.id" (click)="abrirModalRechazo(det)">
                 Rechazar
             </button>
-            <button type="button" class="btn-sm btn-ok" [disabled]="procesandoId() === det.id"
+            <button type="button" class="btn btn-sm propuestas-btn-sm btn-ok" [disabled]="procesandoId() === det.id"
                 (click)="aceptarPropuesta(det)">
                 Aceptar y cargar película
             </button>
@@ -136,24 +142,25 @@
 @if (propuestaARechazar(); as rech) {
 <app-modal [titulo]="'Rechazar propuesta'" (cerrar)="cerrarModalRechazo()">
     <div class="detalle-modal">
-        <p>
+        <p class="rechazo-texto">
             Vas a rechazar la propuesta <strong>"{{ rech.titulo }}"</strong> de
             {{ rech.proponente_nombre }}.
         </p>
 
         <div class="form-group">
             <label for="motivo-rechazo">Motivo de rechazo (opcional, se envía en la notificación)</label>
-            <textarea id="motivo-rechazo" rows="3" maxlength="300"
+            <textarea id="motivo-rechazo" class="input-control" rows="3" maxlength="300"
                 placeholder="Ej. No contamos con derechos de exhibición para este título." [ngModel]="motivoRechazo()"
                 (ngModelChange)="motivoRechazo.set($event)"></textarea>
         </div>
 
         <div class="modal-footer-actions">
-            <button type="button" class="btn-sec" (click)="cerrarModalRechazo()">
+            <button type="button" class="btn btn-sm btn-secondary propuestas-btn-sm btn-sec"
+                (click)="cerrarModalRechazo()">
                 Cancelar
             </button>
-            <button type="button" class="btn-sm btn-warn" [disabled]="procesandoId() === rech.id"
-                (click)="confirmarRechazo()">
+            <button type="button" class="btn btn-sm btn-danger propuestas-btn-sm btn-warn"
+                [disabled]="procesandoId() === rech.id" (click)="confirmarRechazo()">
                 {{ procesandoId() === rech.id ? 'Rechazando...' : 'Confirmar rechazo' }}
             </button>
         </div>

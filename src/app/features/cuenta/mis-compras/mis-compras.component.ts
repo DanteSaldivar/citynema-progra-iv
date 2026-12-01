@@ -9,9 +9,10 @@ import { ESTADOS_CANDY, ESTADOS_ENTRADA, ESTADOS_ORDEN } from '../../../core/mod
 import { formatearFechaHora } from '../../../core/utils/fechas';
 import { CurrencyPipe, UpperCasePipe } from '@angular/common';
 import { CancelacionesService, EvaluacionCancelacion } from '../cancelaciones.service';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [CurrencyPipe, UpperCasePipe],
+  imports: [CurrencyPipe, UpperCasePipe, RouterLink],
   selector: 'app-mis-compras',
   styleUrl: './mis-compras.component.css',
   templateUrl: './mis-compras.component.html',

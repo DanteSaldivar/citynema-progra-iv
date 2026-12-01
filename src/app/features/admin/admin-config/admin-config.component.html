@@ -1,35 +1,37 @@
-<div class="admin-container">
-  <div class="header-section">
-    <h2>Configuración de Negocio</h2>
-    <p class="text-muted">
-      Gestioná cupones de descuento. Los combos y productos del Candy Bar ahora se administran desde
-      <a routerLink="/admin/productos">Candy Bar y Combos</a>.
+<section class="admin-container">
+  <header class="header-section">
+    <h2 class="config-title">Configuración de Negocio</h2>
+    <p class="subtitle">
+      Gestioná cupones de descuento.
     </p>
-  </div>
+  </header>
 
   <div class="config-grid">
     <!-- SECCIÓN CUPONES -->
     <div class="card config-section">
-      <h3>🎟️ Cupones de Descuento</h3>
+      <h3 class="seccion-titulo">Cupones de Descuento</h3>
 
       <form class="config-form" (ngSubmit)="crearCupon()" #fCupon="ngForm">
         <div class="form-row">
           <div class="form-group">
-            <label>Código</label>
+            <label for="cupon-codigo">Código</label>
             <input
+              id="cupon-codigo"
               type="text"
-              class="input-control"
+              class="input-control input-ctrl"
               [(ngModel)]="nuevoCupon.codigo"
               name="codigo"
+              style="text-transform: uppercase;"
               placeholder="EJ: PRIMERA20"
               required
             />
           </div>
           <div class="form-group">
-            <label>Descuento (%)</label>
+            <label for="cupon-descuento">Descuento (%)</label>
             <input
+              id="cupon-descuento"
               type="number"
-              class="input-control"
+              class="input-control input-ctrl"
               [(ngModel)]="nuevoCupon.porcentaje"
               name="descuento"
               required
@@ -41,9 +43,10 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label>Restricción</label>
+            <label for="cupon-restriccion">Restricción</label>
             <select
-              class="input-control"
+              id="cupon-restriccion"
+              class="input-control input-ctrl"
               [(ngModel)]="nuevoCupon.tipo"
               name="tipo_restriccion"
               required
@@ -55,10 +58,11 @@
           </div>
           @if (nuevoCupon.tipo === 'edad_minima') {
             <div class="form-group">
-              <label>Edad Mínima requerida</label>
+              <label for="cupon-edad-minima">Edad Mínima requerida</label>
               <input
+                id="cupon-edad-minima"
                 type="number"
-                class="input-control"
+                class="input-control input-ctrl"
                 [(ngModel)]="nuevoCupon.edad_minima"
                 name="valor_restriccion"
                 placeholder="Ej: 50"
@@ -68,7 +72,11 @@
           }
         </div>
 
-        <button type="submit" class="btn btn-primary mt-sm" [disabled]="fCupon.invalid || procesando()">
+        <button
+          type="submit"
+          class="btn btn-action-primary config-btn mt-sm"
+          [disabled]="fCupon.invalid || procesando()"
+        >
           Guardar Cupón
         </button>
       </form>
@@ -79,15 +87,16 @@
         @for (cupon of cupones(); track cupon.id) {
           <li class="item-row" [class.inactivo]="!cupon.activo">
             <div class="item-info">
-              <strong>{{ cupon.codigo }}</strong> ({{ cupon.porcentaje }}% OFF)
-              <small class="text-muted d-block">
+              <strong class="cupon-codigo">{{ cupon.codigo }}</strong>
+              <span class="cupon-pct">({{ cupon.porcentaje }}% OFF)</span>
+              <small class="text-muted d-block cupon-regla">
                 Regla: {{ cupon.tipo | uppercase }}
                 {{ cupon.edad_minima ? ' > ' + cupon.edad_minima + ' años' : '' }}
               </small>
             </div>
             <button
               type="button"
-              class="btn btn-sm"
+              class="btn btn-sm config-btn-sm"
               [class.btn-outline-danger]="cupon.activo"
               [class.btn-outline-success]="!cupon.activo"
               (click)="toggleCupon(cupon)"
@@ -99,4 +108,4 @@
       </ul>
     </div>
   </div>
-</div>
+</section>

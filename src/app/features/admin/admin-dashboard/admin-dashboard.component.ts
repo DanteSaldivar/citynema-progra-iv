@@ -3,14 +3,14 @@ import { CommonModule } from '@angular/common';
 import jsPDF from 'jspdf';
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip, } from 'chart.js';
 import { AdminReportesService, FilaFacturacionDiaria, PeliculaMasVistaItem, PeriodoTopPeliculas, ProductoCandyVendidoItem, ResumenFacturacionRango, } from '../services/admin-reportes.service';
-import { FechaHoraSelectComponent } from '../../../shared/ui/fecha-hora-select/fecha-hora-select.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { ahoraAR, fechaYMDAR, formatearFecha, formatearFechaHora, parsearFechaLocalAR, sumarDiasYMDAR, } from '../../../core/utils/fechas';
+import { RouterLink } from '@angular/router';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
 @Component({
-  imports: [CommonModule, FechaHoraSelectComponent],
+  imports: [CommonModule, RouterLink],
   selector: 'app-admin-dashboard',
   styleUrl: './admin-dashboard.component.css',
   templateUrl: './admin-dashboard.component.html',
@@ -39,9 +39,9 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   readonly tamanioPagina = 8;
 
   // Rango facturación (inicializado antes del primer render para que app-fecha-hora-select arranque en el rango real)
-  readonly desdeYMD = signal<string>(sumarDiasYMDAR(ahoraAR().fechaISO, -6));
+  readonly desdeYMD = signal<string>(ahoraAR().fechaISO);
   readonly hastaYMD = signal<string>(ahoraAR().fechaISO);
-  readonly fechaInicialDesde = signal<Date>(this.ymdADateMediodia(sumarDiasYMDAR(ahoraAR().fechaISO, -6)));
+  readonly fechaInicialDesde = signal<Date>(this.ymdADateMediodia(ahoraAR().fechaISO));
   readonly fechaInicialHasta = signal<Date>(this.ymdADateMediodia(ahoraAR().fechaISO));
   readonly selectoresVersion = signal<number>(1);
 

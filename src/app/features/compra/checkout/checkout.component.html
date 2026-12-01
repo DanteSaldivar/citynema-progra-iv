@@ -1,6 +1,9 @@
 <div class="checkout-container">
     @if (cargando()) {
-    <div class="loading-state">Preparando resumen de pago...</div>
+    <div class="loading-state" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p> Preparando resumen de pago</p>
+    </div>
     } @else if (errorCarga()) {
     <div class="card warning-card" role="alert">
         <h3>No se pudo cargar la compra</h3>

@@ -6,6 +6,7 @@ import { traducirError } from '../../core/utils/errores';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { AuditService } from '../../core/services/audit.service';
+import { CuentaService } from './cuenta.service';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -29,6 +30,7 @@ export class CancelacionesService {
   private readonly auth = inject(AuthService);
   private readonly notificacionesService = inject(NotificacionesService);
   private readonly auditService = inject(AuditService);
+  private readonly cuentaService = inject(CuentaService);
 
   /**
    * Lee `configuracion.horas_limite_cancelacion` (por defecto 2 horas).
@@ -165,6 +167,8 @@ export class CancelacionesService {
     } catch {
       // Si falla el registro de auditoría, no se revierte ni se muestra error al usuario.
     }
+
+    await this.cuentaService.refrescarSaldos();
 
     const userId = this.auth.perfil()?.id;
     if (userId) {

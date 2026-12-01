@@ -26,11 +26,10 @@
         </a>
         }
 
-        @if (puedeVerPanelAdmin()) {
-        <div class="admin-dropdown-container">
+        <div *appPanelAdmin class="admin-dropdown-container">
           <button type="button" class="nav-link admin-dropdown-trigger" [attr.aria-expanded]="mostrarMenuAdmin()"
             (click)="toggleMenuAdmin($event)">
-            Panel Admin ▾
+            Panel Admin <i class="fa-solid fa-caret-down admin-caret" aria-hidden="true"></i>
           </button>
 
           @if (mostrarMenuAdmin()) {
@@ -45,7 +44,6 @@
           </div>
           }
         </div>
-        }
       </nav>
 
       <!-- Info de Fidelización (Puntos y Créditos) -->
@@ -84,7 +82,7 @@
       </div>
       } @else {
       <div class="auth-buttons">
-        <button type="button" class="btn-login" (click)="abrirModal('login')">
+        <button type="button" class="btn btn-primary btn-login" (click)="abrirModal('login')">
           Iniciar sesión
         </button>
       </div>

@@ -1,7 +1,7 @@
 <form class="form-pelicula" [formGroup]="peliculaForm" (ngSubmit)="onSubmit()" novalidate>
   <header class="form-header">
     <div>
-      <h2>{{ peliculaEditar() ? 'Editar película' : 'Alta de película' }}</h2>
+      <h2 class="form-title">{{ peliculaEditar() ? 'Editar película' : 'Alta de película' }}</h2>
       <p class="subtitle">
         Completá los datos de cartelera, clasificación, géneros y preventa.
       </p>
@@ -9,103 +9,85 @@
   </header>
 
   @if (errorMensaje()) {
-    <div class="alert-error" role="alert">
-      {{ errorMensaje() }}
-    </div>
+  <div class="alert-error" role="alert">
+    {{ errorMensaje() }}
+  </div>
   }
 
   <div class="form-layout">
     <section class="form-fields">
       <div class="form-group">
         <label for="titulo">Título</label>
-        <input
-          id="titulo"
-          type="text"
-          formControlName="titulo"
-          placeholder="Ej. Interstellar"
+        <input id="titulo" type="text" class="input-control" formControlName="titulo" placeholder="Ej. Interstellar"
           maxlength="150"
           [class.is-invalid]="peliculaForm.controls.titulo.invalid && peliculaForm.controls.titulo.touched"
-          [disabled]="guardando()"
-        />
+          [disabled]="guardando()" />
 
         @if (peliculaForm.controls.titulo.touched && peliculaForm.controls.titulo.errors) {
-          <small class="field-error">
-            @if (peliculaForm.controls.titulo.hasError('required') || peliculaForm.controls.titulo.hasError('pattern')) {
-              Ingresá un título válido.
-            } @else if (peliculaForm.controls.titulo.hasError('maxlength')) {
-              El título no puede superar los 150 caracteres.
-            }
-          </small>
+        <small class="field-error">
+          @if (peliculaForm.controls.titulo.hasError('required') || peliculaForm.controls.titulo.hasError('pattern')) {
+          Ingresá un título válido.
+          } @else if (peliculaForm.controls.titulo.hasError('maxlength')) {
+          El título no puede superar los 150 caracteres.
+          }
+        </small>
         }
       </div>
 
       <div class="form-group">
         <label for="sinopsis">Sinopsis</label>
-        <textarea
-          id="sinopsis"
-          formControlName="sinopsis"
-          placeholder="Escribí una descripción de la película..."
-          rows="4"
-          maxlength="3000"
+        <textarea id="sinopsis" class="input-control" formControlName="sinopsis"
+          placeholder="Escribí una descripción de la película..." rows="3" maxlength="3000"
           [class.is-invalid]="peliculaForm.controls.sinopsis.invalid && peliculaForm.controls.sinopsis.touched"
-          [disabled]="guardando()"
-        ></textarea>
+          [disabled]="guardando()"></textarea>
 
         @if (peliculaForm.controls.sinopsis.touched && peliculaForm.controls.sinopsis.errors) {
-          <small class="field-error">
-            @if (peliculaForm.controls.sinopsis.hasError('required') || peliculaForm.controls.sinopsis.hasError('pattern')) {
-              La sinopsis es obligatoria.
-            } @else if (peliculaForm.controls.sinopsis.hasError('maxlength')) {
-              La sinopsis no puede superar los 3000 caracteres.
-            }
-          </small>
+        <small class="field-error">
+          @if (peliculaForm.controls.sinopsis.hasError('required') ||
+          peliculaForm.controls.sinopsis.hasError('pattern')) {
+          La sinopsis es obligatoria.
+          } @else if (peliculaForm.controls.sinopsis.hasError('maxlength')) {
+          La sinopsis no puede superar los 3000 caracteres.
+          }
+        </small>
         }
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label for="duracion_min">Duración (min)</label>
-          <input
-            id="duracion_min"
-            type="number"
-            formControlName="duracion_min"
-            min="1"
-            max="600"
+          <input id="duracion_min" type="number" class="input-control" formControlName="duracion_min" min="1" max="600"
             step="1"
             [class.is-invalid]="peliculaForm.controls.duracion_min.invalid && peliculaForm.controls.duracion_min.touched"
-            [disabled]="guardando()"
-          />
+            [disabled]="guardando()" />
 
           @if (peliculaForm.controls.duracion_min.touched && peliculaForm.controls.duracion_min.invalid) {
-            <small class="field-error">Ingresá una duración entera mayor que cero.</small>
+          <small class="field-error">Ingresá una duración entera mayor que cero.</small>
           }
         </div>
 
         <div class="form-group">
           <label>Fecha de estreno</label>
-          <app-fecha-hora-select
-            [mostrarHora]="false"
-            [valorInicial]="fechaInicialSelector()"
-            (valorCambio)="onFechaCambio($event)"
-          />
+          <app-fecha-hora-select [mostrarHora]="false" [valorInicial]="fechaInicialSelector()"
+            (valorCambio)="onFechaCambio($event)" />
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label for="clasificacion">Clasificación</label>
-          <select id="clasificacion" formControlName="clasificacion" [disabled]="guardando()">
+          <select id="clasificacion" class="input-control" formControlName="clasificacion" [disabled]="guardando()">
             @for (op of clasificacionesOpciones; track op.valor) {
-              <option [value]="op.valor">{{ op.etiqueta }}</option>
+            <option [value]="op.valor">{{ op.etiqueta }}</option>
             }
           </select>
         </div>
 
         <div class="form-group">
           <label for="estado">Estado</label>
-          <select id="estado" formControlName="estado" [disabled]="guardando()">
+          <select id="estado" class="input-control" formControlName="estado" [disabled]="guardando()">
             @for (op of estadosOpciones; track op.valor) {
-              <option [value]="op.valor">{{ op.etiqueta }}</option>
+            <option [value]="op.valor">{{ op.etiqueta }}</option>
             }
           </select>
         </div>
@@ -115,127 +97,106 @@
       <div class="form-group">
         <label>Géneros (selección múltiple)</label>
         @if (cargandoGeneros()) {
-          <small class="poster-hint">Cargando géneros disponibles...</small>
+        <small class="poster-hint">Cargando géneros disponibles...</small>
         } @else if (generosDisponibles().length === 0) {
-          <small class="field-error">No hay géneros cargados. Creá al menos uno en el ABM de géneros.</small>
+        <small class="field-error">No hay géneros cargados. Creá al menos uno en el ABM de géneros.</small>
         } @else {
-          <div class="generos-chips" role="group" aria-label="Géneros de la película">
-            @for (g of generosDisponibles(); track g.id) {
-              <button
-                type="button"
-                class="chip-genero"
-                [class.seleccionado]="generosSeleccionados().includes(g.id)"
-                [attr.aria-pressed]="generosSeleccionados().includes(g.id)"
-                [disabled]="guardando()"
-                (click)="toggleGenero(g.id)"
-              >
-                {{ g.nombre }}
-              </button>
+        <div class="generos-chips" role="group" aria-label="Géneros de la película">
+          @for (g of generosDisponibles(); track g.id) {
+          <button type="button" class="chip-genero" [class.seleccionado]="generosSeleccionados().includes(g.id)"
+            [attr.aria-pressed]="generosSeleccionados().includes(g.id)" [disabled]="guardando()"
+            (click)="toggleGenero(g.id)">
+            {{ g.nombre }}
+          </button>
+          }
+        </div>
+        }
+      </div>
+
+      <!-- Destacada en Home + Configuración de Preventa en una misma línea -->
+      <div class="config-box">
+        <div class="config-grid">
+
+          <!-- CONFIGURACIÓN DE DESTACADA -->
+          <section class="config-item">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="destacada" [disabled]="guardando()" />
+              <span>Destacar película en portada</span>
+            </label>
+
+            @if (peliculaForm.controls.destacada.value) {
+           <div class="config-campos">
+              <div class="form-group">
+                <label for="orden_destacada">Orden de aparición</label>
+                <input id="orden_destacada" type="number" class="input-control" formControlName="orden_destacada"
+                  min="1" max="99" [disabled]="guardando()" />
+              </div>
+            </div>
             }
-          </div>
-        }
-      </div>
+          </section>
 
-      <!-- Destacada en Home -->
-      <div class="config-box">
-        <label class="checkbox-label">
-          <input type="checkbox" formControlName="destacada" [disabled]="guardando()" />
-          <span>Destacar película en portada</span>
-        </label>
+          <!-- CONFIGURACIÓN DE PREVENTA -->
+          <section class="config-item">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="preventa_habilitada" [disabled]="guardando()" />
+              <span>Habilitar preventa</span>
+            </label>
 
-        @if (peliculaForm.controls.destacada.value) {
-          <div class="form-group mt-xs">
-            <label for="orden_destacada">Orden de aparición (1 = primero)</label>
-            <input
-              id="orden_destacada"
-              type="number"
-              formControlName="orden_destacada"
-              min="1"
-              max="99"
-              [disabled]="guardando()"
-            />
-          </div>
-        }
-      </div>
+            @if (peliculaForm.controls.preventa_habilitada.value) {
+            <div class="config-campos config-campos-preventa">
+              <div class="form-group">
+                <label for="preventa_dias">Días previos al estreno</label>
+                <input id="preventa_dias" type="number" class="input-control" formControlName="preventa_dias" min="1"
+                  max="90" [disabled]="guardando()" />
+              </div>
 
-      <!-- Configuración de Preventa -->
-      <div class="config-box">
-        <label class="checkbox-label">
-          <input type="checkbox" formControlName="preventa_habilitada" [disabled]="guardando()" />
-          <span>Habilitar preventa antes del estreno</span>
-        </label>
-
-        @if (peliculaForm.controls.preventa_habilitada.value) {
-          <div class="form-row mt-xs">
-            <div class="form-group">
-              <label for="preventa_dias">Días previos al estreno</label>
-              <input
-                id="preventa_dias"
-                type="number"
-                formControlName="preventa_dias"
-                min="1"
-                max="90"
-                [disabled]="guardando()"
-              />
+              <div class="form-group">
+                <label for="preventa_pct">Descuento preventa (%)</label>
+                <input id="preventa_pct" type="number" class="input-control" formControlName="preventa_pct" min="0"
+                  max="90" step="1" [disabled]="guardando()" />
+              </div>
             </div>
+            }
+          </section>
 
-            <div class="form-group">
-              <label for="preventa_pct">Descuento preventa (%)</label>
-              <input
-                id="preventa_pct"
-                type="number"
-                formControlName="preventa_pct"
-                min="0"
-                max="90"
-                step="1"
-                [disabled]="guardando()"
-              />
-            </div>
-          </div>
-        }
+        </div>
       </div>
     </section>
 
     <aside class="poster-section">
       <label class="poster-heading" for="poster">Póster de la película</label>
 
-      <label class="poster-upload" for="poster">
+      <label class="poster-upload" [class.tiene-preview]="!!vistaPrevia()" for="poster">
         @if (vistaPrevia()) {
-          <img class="poster-preview" [src]="vistaPrevia()" alt="Vista previa del póster" />
-          <span class="poster-change">↻ Cambiar imagen</span>
+        <img class="poster-preview" [src]="vistaPrevia()" alt="Vista previa del póster" />
+        <span class="poster-change">↻ Cambiar imagen</span>
         } @else {
-          <span class="upload-icon">＋</span>
-          <span class="upload-title">Seleccionar póster</span>
-          <span class="upload-hint">JPG, PNG o WebP</span>
-          <span class="upload-hint">Máximo 5 MB</span>
+        <span class="upload-icon">＋</span>
+        <span class="upload-title">Seleccionar póster</span>
+        <span class="upload-hint">JPG, PNG o WebP</span>
+        <span class="upload-hint">Máximo 5 MB</span>
         }
       </label>
 
-      <input
-        id="poster"
-        class="file-input"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        (change)="seleccionarArchivo($event)"
-        [disabled]="guardando()"
-      />
+      <input id="poster" class="file-input" type="file" accept="image/jpeg,image/png,image/webp"
+        (change)="seleccionarArchivo($event)" [disabled]="guardando()" />
 
       @if (archivoSeleccionado) {
-        <p class="file-name">{{ archivoSeleccionado.name }}</p>
+      <p class="file-name">{{ archivoSeleccionado.name }}</p>
       } @else if (peliculaEditar()) {
-        <p class="poster-hint">Dejalo así para mantener el póster actual.</p>
+      <p class="poster-hint">Dejalo así para mantener el póster actual.</p>
       } @else {
-        <p class="poster-hint">La imagen se guardará en el almacenamiento del cine.</p>
+      <p class="poster-hint">La imagen se guardará en el almacenamiento del cine.</p>
       }
     </aside>
   </div>
 
   <footer class="form-actions">
-    <button type="button" class="btn-secondary" (click)="cancelar.emit()" [disabled]="guardando()">
+    <button type="button" class="btn btn-secondary form-btn" (click)="cancelar.emit()" [disabled]="guardando()">
       Cancelar
     </button>
 
-    <button type="submit" class="btn-primary" [disabled]="guardando()">
+    <button type="submit" class="btn btn-action-primary form-btn" [disabled]="guardando()">
       {{ guardando() ? 'Guardando...' : peliculaEditar() ? 'Guardar cambios' : 'Guardar película' }}
     </button>
   </footer>

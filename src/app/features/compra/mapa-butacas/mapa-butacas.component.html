@@ -1,7 +1,8 @@
 <div class="mapa-container">
     @if (cargando()) {
-    <div class="loading-state">
-        <i class="fa-solid fa-film"></i> Cargando sala en tiempo real...
+    <div class="loading-state" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando sala en tiempo real...</p>
     </div>
     } @else if (mensajeError() && butacasFisicas().length === 0) {
     <div class="empty-state" role="alert">

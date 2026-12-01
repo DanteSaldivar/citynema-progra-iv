@@ -1,6 +1,9 @@
 <div class="candy-page">
     @if (cargando()) {
-    <div class="loading-state">Cargando Candy Bar...</div>
+    <div class="loading-state" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p> Cargando Candy Bar</p>
+  </div>
     } @else if (mensajeError()) {
     <div class="empty-state" role="alert">
         <p>{{ mensajeError() }}</p>

@@ -2,11 +2,11 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuditService, FiltroRolAuditoria, ItemAuditoriaAdmin, } from '../../../core/services/audit.service';
-import { FechaHoraSelectComponent } from '../../../shared/ui/fecha-hora-select/fecha-hora-select.component';
 import { fechaYMDAR, parsearFechaLocalAR } from '../../../core/utils/fechas';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [CommonModule, FormsModule, FechaHoraSelectComponent],
+  imports: [CommonModule, FormsModule, RouterLink],
   selector: 'app-admin-auditoria',
   styleUrl: './admin-auditoria.component.css',
   templateUrl: './admin-auditoria.component.html',
@@ -22,8 +22,6 @@ export class AdminAuditoriaComponent implements OnInit {
   readonly usarFiltroFechas = signal<boolean>(false);
   readonly desdeYMD = signal<string>(fechaYMDAR(new Date()));
   readonly hastaYMD = signal<string>(fechaYMDAR(new Date()));
-  readonly fechaInicialDesde = signal<Date>(this.ymdADateMediodia(fechaYMDAR(new Date())));
-  readonly fechaInicialHasta = signal<Date>(this.ymdADateMediodia(fechaYMDAR(new Date())));
 
   // Estado listado
   readonly items = signal<ItemAuditoriaAdmin[]>([]);
@@ -38,11 +36,6 @@ export class AdminAuditoriaComponent implements OnInit {
 
   ngOnInit(): void {
     void this.cargarAuditoria();
-  }
-
-  private ymdADateMediodia(ymd: string): Date {
-    const p = parsearFechaLocalAR(ymd);
-    return new Date(p.anio, p.mes - 1, p.dia, 12, 0, 0);
   }
 
   seleccionarRol(rol: FiltroRolAuditoria): void {
@@ -90,13 +83,6 @@ export class AdminAuditoriaComponent implements OnInit {
     void this.cargarAuditoria();
   }
 
-  onDesdeCambio(fecha: Date): void {
-    this.desdeYMD.set(fechaYMDAR(fecha));
-  }
-
-  onHastaCambio(fecha: Date): void {
-    this.hastaYMD.set(fechaYMDAR(fecha));
-  }
 
   cambiarPagina(nueva: number): void {
     if (nueva < 1 || nueva > this.totalPaginas()) return;

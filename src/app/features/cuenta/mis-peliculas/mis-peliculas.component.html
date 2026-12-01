@@ -1,44 +1,54 @@
 <div class="historial-container">
-  <h2>Mis Películas</h2>
-  <p class="text-muted">Películas a las que ya asististe en cityNema.</p>
-
   @if (cargando()) {
-    <div class="loading-state mt-lg">Cargando tu historial de cine...</div>
+    <div class="loading-state historial-espaciado-lg" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Cargando tu historial de cine...</p>
+    </div>
   } @else if (errorCarga()) {
-    <div class="alert-error mt-lg" role="alert">{{ errorCarga() }}</div>
+    <div class="alert-error historial-espaciado-lg" role="alert">{{ errorCarga() }}</div>
   } @else if (peliculas().length === 0) {
-    <div class="empty-state card mt-lg">
-      <h3>Todavía no tenés películas vistas</h3>
-      <p class="text-muted">Cuando valides tu entrada en sala, la película aparecerá acá para que puedas reseñarla.</p>
-      <a routerLink="/catalogo" class="btn btn-primary mt-sm">Explorar cartelera</a>
+    <div class="empty-state card historial-espaciado-lg">
+      <h3 class="estado-vacio-titulo">Todavía no tenés películas vistas</h3>
+      <p class="estado-vacio-texto">Cuando valides tu entrada en sala, la película aparecerá acá para que puedas reseñarla.</p>
+      <a routerLink="/catalogo" class="btn btn-action-primary historial-accion-vacio">
+        <i class="fa-solid fa-film" aria-hidden="true"></i>
+        <span>Explorar cartelera</span>
+      </a>
     </div>
   } @else {
-    <div class="mis-peliculas-grid mt-lg">
+    <div class="mis-peliculas-grid historial-espaciado-lg">
       @for (peli of peliculas(); track peli.id) {
-        <article class="movie-card card">
+        <article class="card historial-movie-card">
           <img [src]="peli.poster_url || 'assets/placeholder.jpg'" [alt]="peli.titulo" class="poster" />
 
           <div class="movie-info">
-            <h3>{{ peli.titulo }}</h3>
+            <h3 class="historial-card-title card-title-clamp" [title]="peli.titulo">{{ peli.titulo }}</h3>
 
-            <small class="text-muted">Función vista: {{ formatearFechaAR(peli.ultima_fecha) }}</small>
+            <small class="fecha-vista">
+              <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+              <span>Función vista: {{ formatearFechaAR(peli.ultima_fecha) }}</span>
+            </small>
 
-            <div class="mi-calificacion mt-xs">
+            <div class="mi-calificacion">
               @if (peli.tieneResena) {
-                <span class="badge-puntaje">Tu calificación: ⭐ {{ peli.calificacion }}/5</span>
+                <span class="badge badge-warning badge-puntaje">
+                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  <span>Tu calificación: {{ peli.calificacion }}/5</span>
+                </span>
                 @if (peli.comentario) {
                   <p class="comentario-previo">“{{ peli.comentario }}”</p>
                 }
               } @else {
-                <span class="text-muted">Todavía no la calificaste</span>
+                <span class="sin-calificar">Todavía no la calificaste</span>
               }
             </div>
 
             <button
               type="button"
-              class="btn btn-primary mt-sm w-100"
+              class="btn btn-action-primary w-100 historial-btn-resena"
               (click)="abrirFormularioResena(peli.id)">
-              {{ peli.tieneResena ? 'Editar reseña' : 'Reseñar' }}
+              <i class="fa-solid" [class.fa-pen]="peli.tieneResena" [class.fa-star]="!peli.tieneResena" aria-hidden="true"></i>
+              <span>{{ peli.tieneResena ? 'Editar reseña' : 'Reseñar' }}</span>
             </button>
           </div>
         </article>

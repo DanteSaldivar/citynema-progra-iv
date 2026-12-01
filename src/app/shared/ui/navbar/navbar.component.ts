@@ -10,6 +10,7 @@ import { ModalComponent } from '../../utilidades/modal/modal.component';
 import { NotificacionesCampanaComponent } from '../notificaciones-campana/notificaciones-campana.component';
 import { NotificacionesService } from '../../../core/services/notificaciones.service';
 import { filter } from 'rxjs';
+import { PanelAdminDirective } from '../../../core/directives/panel-admin.directive';
 
 const RUTAS_ADMIN_HABILITADAS: readonly ClavePermisoAdmin[] = [
   'reportes',
@@ -20,6 +21,8 @@ const RUTAS_ADMIN_HABILITADAS: readonly ClavePermisoAdmin[] = [
   'propuestas',
   'config',
   'espera',
+  'auditoria',
+  'recompensas',
 ];
 
 @Component({
@@ -31,6 +34,7 @@ const RUTAS_ADMIN_HABILITADAS: readonly ClavePermisoAdmin[] = [
     LoginComponent,
     RegistroComponent,
     NotificacionesCampanaComponent,
+    PanelAdminDirective,
   ],
   selector: 'app-navbar',
   styleUrl: './navbar.component.css',
@@ -42,7 +46,7 @@ export class NavbarComponent {
   private readonly router = inject(Router);
   private readonly notificaciones = inject(NotificacionesService);
 
-  saldos = signal({ saldoPuntos: 0, saldoCredito: 0 });
+  readonly saldos = this.cuentaService.saldos;
   modalActivo = signal<'login' | 'register' | null>(null);
   mostrarMenu = signal<boolean>(false);
   mostrarMenuAdmin = signal<boolean>(false);
@@ -52,8 +56,6 @@ export class NavbarComponent {
     const email = this.userEmail();
     return email ? email.substring(0, 2).toUpperCase() : 'U';
   });
-
-  readonly puedeVerPanelAdmin = computed(() => this.auth.puedeAccederPanelAdmin());
 
   readonly menuAdmin = computed(() => {
     const base = this.auth
@@ -72,14 +74,11 @@ export class NavbarComponent {
   constructor() {
     effect(() => {
       if (this.auth.estaAutenticado()) {
-        void this.cargarSaldos();
         this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
           if (this.auth.estaAutenticado()) {
             void this.notificaciones.revisarAlertasEstreno();
           }
         });
-      } else {
-        this.saldos.set({ saldoPuntos: 0, saldoCredito: 0 });
       }
     });
   }
@@ -113,18 +112,6 @@ export class NavbarComponent {
 
   cerrarModal(): void {
     this.modalActivo.set(null);
-  }
-
-  async cargarSaldos(): Promise<void> {
-    try {
-      const datosLedger = await this.cuentaService.getDatosPerfil();
-      this.saldos.set({
-        saldoPuntos: datosLedger.saldoPuntos || 0,
-        saldoCredito: datosLedger.saldoCredito || 0,
-      });
-    } catch (error) {
-      console.error('Error al cargar saldos en el Navbar', error);
-    }
   }
 
   async cerrarSesion(): Promise<void> {

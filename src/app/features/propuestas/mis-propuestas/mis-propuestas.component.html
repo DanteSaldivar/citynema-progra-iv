@@ -1,30 +1,33 @@
 <section class="propuestas-page">
     <header class="page-header">
-        <div>
-            <a routerLink="/cuenta" class="back-link">← Volver a mi cuenta</a>
-            <h1>Propuestas de películas</h1>
+        <div class="page-header-info">
+            <h1 class="propuestas-title">Propuestas de películas</h1>
             <p class="subtitle">
                 Sugerí títulos que te gustaría ver en la cartelera de cityNema.
             </p>
         </div>
+        <a routerLink="/cuenta" class="btn btn-secondary propuestas-volver-btn">Volver a mi cuenta</a>
     </header>
 
     @if (cargando()) {
-    <div class="estado-box" role="status">Cargando tus propuestas...</div>
+    <div class="loading-state estado-box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando tus propuestas...</p>
+    </div>
     } @else if (errorCarga()) {
-    <div class="estado-box estado-err" role="alert">
+    <div class="alert-error estado-box estado-err" role="alert">
         <p>{{ errorCarga() }}</p>
-        <button type="button" class="btn-sec" (click)="cargarPropuestas()">Reintentar</button>
+        <button type="button" class="btn btn-sm btn-secondary propuestas-btn" (click)="cargarPropuestas()">Reintentar</button>
     </div>
     } @else {
     <!-- RF-PRO-02 / RN-X1: Si tiene una propuesta pendiente, mostramos su estado en lugar del form -->
     @if (propuestaPendiente(); as pendiente) {
-    <article class="card-pendiente" aria-live="polite">
+    <article class="card card-pendiente" aria-live="polite">
         <div class="pendiente-head">
-            <span class="badge-estado badge-pendiente">{{ etiquetaEstado(pendiente.estado) }}</span>
+            <span class="badge badge-warning badge-pendiente">{{ etiquetaEstado(pendiente.estado) }}</span>
             <small class="text-muted">Enviada el {{ formatearFechaAR(pendiente.created_at) }}</small>
         </div>
-        <h2>{{ pendiente.titulo }}</h2>
+        <h2 class="bloque-titulo">{{ pendiente.titulo }}</h2>
         @if (pendiente.descripcion) {
         <p class="texto-bloque">{{ pendiente.descripcion }}</p>
         }
@@ -38,8 +41,8 @@
     </article>
     } @else {
     <!-- Formulario de nueva propuesta (RF-PRO-01) -->
-    <form class="card-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-        <h2>Nueva propuesta</h2>
+    <form class="card card-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <h2 class="bloque-titulo">Nueva propuesta</h2>
 
         @if (errorEnvio()) {
         <div class="alert-error" role="alert">{{ errorEnvio() }}</div>
@@ -52,7 +55,7 @@
                     {{ form.controls.titulo.value.length }} / {{ maxTitulo }}
                 </small>
             </div>
-            <input id="prop-titulo" type="text" formControlName="titulo" [maxlength]="maxTitulo"
+            <input id="prop-titulo" class="input-control" type="text" formControlName="titulo" [maxlength]="maxTitulo"
                 placeholder="Ej. El Secreto de sus Ojos (reestreno)" [disabled]="enviando()" />
             @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
             <small class="field-error">Ingresá el título de la película (máx. {{ maxTitulo }} caracteres).</small>
@@ -66,7 +69,7 @@
                     {{ form.controls.descripcion.value.length }} / {{ maxDescripcion }}
                 </small>
             </div>
-            <textarea id="prop-descripcion" rows="3" formControlName="descripcion" [maxlength]="maxDescripcion"
+            <textarea id="prop-descripcion" class="input-control propuestas-textarea" rows="3" formControlName="descripcion" [maxlength]="maxDescripcion"
                 placeholder="Contanos brevemente de qué trata, director o año..." [disabled]="enviando()"></textarea>
             @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
             <small class="field-error">La descripción es obligatoria (máx. {{ maxDescripcion }} caracteres).</small>
@@ -80,7 +83,7 @@
                     {{ form.controls.motivo.value.length }} / {{ maxMotivo }}
                 </small>
             </div>
-            <textarea id="prop-motivo" rows="3" formControlName="motivo" [maxlength]="maxMotivo"
+            <textarea id="prop-motivo" class="input-control propuestas-textarea" rows="3" formControlName="motivo" [maxlength]="maxMotivo"
                 placeholder="Ej. Nunca se proyectó en formato 3D en la zona y hay mucha expectativa..."
                 [disabled]="enviando()"></textarea>
             @if (form.controls.motivo.touched && form.controls.motivo.invalid) {
@@ -89,7 +92,7 @@
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn-pri" [disabled]="enviando()">
+            <button type="submit" class="btn btn-action-primary propuestas-btn" [disabled]="enviando()">
                 {{ enviando() ? 'Enviando propuesta...' : 'Enviar propuesta' }}
             </button>
         </div>
@@ -98,19 +101,19 @@
 
     <!-- Listado propio (RF-PRO-03) -->
     <section class="historial-propuestas">
-        <h2>Mis propuestas enviadas ({{ propuestas().length }})</h2>
+        <h2 class="bloque-titulo">Mis propuestas enviadas ({{ propuestas().length }})</h2>
 
         @if (propuestas().length === 0) {
-        <div class="estado-box">
+        <div class="empty-state estado-box">
             Todavía no enviaste ninguna propuesta de película.
         </div>
         } @else {
         <div class="lista-cards">
             @for (p of propuestas(); track p.id) {
-            <article class="propuesta-item">
+            <article class="card propuesta-item">
                 <div class="item-top">
-                    <h3>{{ p.titulo }}</h3>
-                    <span class="badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
+                    <h3 class="item-titulo">{{ p.titulo }}</h3>
+                    <span class="badge badge-estado" [class.badge-pendiente]="p.estado === 'pendiente'"
                         [class.badge-aceptada]="p.estado === 'aceptada'"
                         [class.badge-rechazada]="p.estado === 'rechazada'">
                         {{ etiquetaEstado(p.estado) }}

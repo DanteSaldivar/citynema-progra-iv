@@ -4,43 +4,52 @@
     <div class="hero-gradient"></div>
   </div>
 
-  <div class="hero-content">
-    <div class="badge-container">
-      @if (pelicula.es_relleno_destacada) {
-      <span class="badge top-badge">⭐ Destacada en Cartelera</span>
-      } @else {
-      <span class="badge top-badge">🏆 Top {{ currentIndex() + 1 }} Más Vendida</span>
-      }
+  <div class="hero-layout">
+    <div class="hero-content">
+      <div class="badge-container">
+        @if (pelicula.es_relleno_destacada) {
+        <span class="badge top-badge">
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          Destacada en Cartelera
+        </span>
+        } @else {
+        <span class="badge top-badge">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+          Top {{ currentIndex() + 1 }} Más Vendida
+        </span>
+        }
+      </div>
+
+      <h1 class="hero-title">{{ pelicula.titulo }}</h1>
+
+      <div class="hero-meta meta-row">
+        <span class="rating">
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          {{ resenas().total > 0 ? resenas().promedio + ' (' + resenas().total + ')' : 'Sin calificar' }}
+        </span>
+        <span class="meta-divider" aria-hidden="true">|</span>
+        <span>{{ pelicula.duracion_min }} min</span>
+        @if (generosTexto()) {
+        <span class="meta-divider" aria-hidden="true">|</span>
+        <span class="generos">{{ generosTexto() }}</span>
+        }
+      </div>
+
+      <p class="hero-synopsis">{{ pelicula.sinopsis }}</p>
+
+      <div class="hero-actions">
+        <a [routerLink]="['/pelicula', pelicula.id]" class="btn btn-primary btn-play">
+          <i class="fa-solid fa-play btn-play-icon" aria-hidden="true"></i>
+          Ver Funciones
+        </a>
+      </div>
     </div>
 
-    <h1 class="hero-title">{{ pelicula.titulo }}</h1>
-
-    <div class="hero-meta">
-      <span class="rating">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-        </svg>
-        {{ resenas().total > 0 ? resenas().promedio + ' (' + resenas().total + ')' : 'Sin calificar' }}
-      </span>
-      <span class="meta-divider">|</span>
-      <span>{{ pelicula.duracion_min }} min</span>
-      @if (generosTexto()) {
-      <span class="meta-divider">|</span>
-      <span class="generos">{{ generosTexto() }}</span>
-      }
+    @if (pelicula.poster_url) {
+    <div class="hero-poster-wrapper" aria-hidden="true">
+      <img [src]="pelicula.poster_url" [alt]="pelicula.titulo" class="hero-poster-img" />
     </div>
-
-    <p class="hero-synopsis">{{ pelicula.sinopsis }}</p>
-
-    <div class="hero-actions">
-      <a [routerLink]="['/pelicula', pelicula.id]" class="btn btn-primary btn-play">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="margin-right: 8px;"
-          aria-hidden="true">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-        Ver Funciones
-      </a>
-    </div>
+    }
   </div>
   }
 

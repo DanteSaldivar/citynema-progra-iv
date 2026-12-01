@@ -29,7 +29,7 @@ export const PERMISOS_ADMIN: Record<ClavePermisoAdmin, DefinicionPermisoAdmin> =
   recompensas: { etiqueta: 'Recompensas y Puntos', ruta: '/admin/recompensas' },
   propuestas: { etiqueta: 'Propuestas de Películas', ruta: '/admin/propuestas' },
   espera: { etiqueta: 'Listas de Espera', ruta: '/admin/espera' },
-  auditoria: { etiqueta: 'Log de Auditoría', ruta: '/admin/auditoria' },
+  auditoria: { etiqueta: 'Auditoría', ruta: '/admin/auditoria' },
   config: { etiqueta: 'Configuración General', ruta: '/admin/configuracion' },
   roles: { etiqueta: 'Roles Configurables', ruta: '/admin/roles' },
 };

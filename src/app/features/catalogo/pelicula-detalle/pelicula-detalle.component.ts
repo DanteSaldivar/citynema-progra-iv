@@ -73,7 +73,13 @@ export class PeliculaDetalleComponent implements OnInit {
   readonly estrellaHover = signal<number>(0);
   readonly comentarioLength = signal<number>(0);
 
-readonly cargandoDisponibilidad = signal<boolean>(true);
+  readonly resenasPublicasVisibles = computed(() => {
+    const propiaId = this.resenaPropia()?.id;
+    const lista = this.listaResenas();
+    return propiaId ? lista.filter((r) => r.id !== propiaId) : lista;
+  });
+
+  readonly cargandoDisponibilidad = signal<boolean>(true);
 
   readonly estrellasOpciones = [1, 2, 3, 4, 5];
   readonly limiteComentario = 300;
@@ -84,10 +90,10 @@ readonly cargandoDisponibilidad = signal<boolean>(true);
     comentario: ['', [Validators.maxLength(300)]],
   });
 
-  //Lista de espera
+  // Lista de espera
   private readonly listaEsperaService = inject(ListaEsperaService);
   readonly funcionesAgotadasMap = signal<Record<string, boolean>>({});
-  readonly misListasEsperaMap = signal<Record<string, string>>({}); 
+  readonly misListasEsperaMap = signal<Record<string, string>>({});
   readonly procesandoEsperaFuncionId = signal<string | null>(null);
 
   // Funciones agrupadas por día en zona America/Argentina/Buenos_Aires
@@ -121,11 +127,10 @@ readonly cargandoDisponibilidad = signal<boolean>(true);
 
   readonly hayMasResenas = computed(() => this.listaResenas().length < this.totalResenas());
 
-
-  //Sobre Estrenos
+  // Sobre Estrenos
   readonly tieneAlertaEstreno = signal<boolean>(false);
   readonly guardandoAlertaEstreno = signal<boolean>(false);
-  
+
   readonly ventanaPreventa = computed(() => {
     const p = this.pelicula();
     return p ? this.preciosService.evaluarVentanaPreventa(p) : null;
@@ -208,9 +213,6 @@ readonly cargandoDisponibilidad = signal<boolean>(true);
     await this.auth.esperarInicializacion();
     const userId = this.auth.perfil()?.id ?? null;
 
-    this.alertasService.tieneAlerta(userId!, peliculaId);
-    
-
     const [resPeli, resResumen, resListaResenas, resFunciones, resElegibilidad, resAlerta] = await Promise.all([
       this.catalogoService.getPeliculaById(peliculaId),
       this.resenasService.obtenerResumen(peliculaId),
@@ -243,7 +245,7 @@ readonly cargandoDisponibilidad = signal<boolean>(true);
       this.funcionesAgotadasMap.set({});
       this.cargandoDisponibilidad.set(false);
     }
-    
+
     if (resAlerta && resAlerta.ok) {
       this.tieneAlertaEstreno.set(resAlerta.data);
     } else {
@@ -447,7 +449,7 @@ readonly cargandoDisponibilidad = signal<boolean>(true);
     void this.router.navigate(['/compra/asientos', funcionId]);
   }
 
-  //Lista de Espera
+  // Lista de Espera
   private async cargarDisponibilidadFunciones(
     funciones: FuncionCatalogoItem[],
     userId: string | null

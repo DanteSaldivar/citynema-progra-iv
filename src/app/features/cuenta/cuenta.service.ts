@@ -1,31 +1,72 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SupabaseService } from '../../core/supabase.service';
 import { AuthService } from '../../core/auth/auth.service';
 
+export interface SaldosUsuario {
+  saldoPuntos: number;
+  saldoCredito: number;
+}
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CuentaService {
-  private supabase = inject(SupabaseService);
-  private auth = inject(AuthService);
+  private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(AuthService);
 
-  async getDatosPerfil() {
+  private readonly saldosSignal = signal<SaldosUsuario>({
+    saldoPuntos: 0,
+    saldoCredito: 0,
+  });
+
+  readonly saldos = computed(() => this.saldosSignal());
+
+  constructor() {
+    effect(() => {
+      if (this.auth.estaAutenticado() && this.auth.perfil()?.id) {
+        void this.refrescarSaldos();
+      } else {
+        this.saldosSignal.set({ saldoPuntos: 0, saldoCredito: 0 });
+      }
+    });
+  }
+
+  async getDatosPerfil(): Promise<SaldosUsuario> {
     const userId = this.auth.perfil()?.id;
-    if (!userId) throw new Error('Usuario no autenticado');
+    if (!userId) {
+      throw new Error('Usuario no autenticado');
+    }
 
-    const [{ data: puntos, error: errPuntos }, { data: creditos, error: errCreditos }] = await Promise.all([
-      this.supabase.client.from('puntos_movimientos').select('puntos').eq('user_id', userId),
-      this.supabase.client.from('creditos_movimientos').select('monto').eq('user_id', userId),
-    ]);
+    const [{ data: puntos, error: errPuntos }, { data: creditos, error: errCreditos }] =
+      await Promise.all([
+        this.supabase.client.from('puntos_movimientos').select('puntos').eq('user_id', userId),
+        this.supabase.client.from('creditos_movimientos').select('monto').eq('user_id', userId),
+      ]);
 
     if (errPuntos) throw errPuntos;
     if (errCreditos) throw errCreditos;
 
-    return {
-      saldoPuntos: puntos.reduce((acc, m) => acc + m.puntos, 0),
-      saldoCredito: creditos.reduce((acc, m) => acc + Number(m.monto), 0),
+    const datos: SaldosUsuario = {
+      saldoPuntos: (puntos ?? []).reduce((acc, m) => acc + Number(m.puntos || 0), 0),
+      saldoCredito: (creditos ?? []).reduce((acc, m) => acc + Number(m.monto || 0), 0),
     };
+
+    this.saldosSignal.set(datos);
+    return datos;
+  }
+
+  async refrescarSaldos(): Promise<SaldosUsuario | null> {
+    if (!this.auth.estaAutenticado() || !this.auth.perfil()?.id) {
+      this.saldosSignal.set({ saldoPuntos: 0, saldoCredito: 0 });
+      return null;
+    }
+
+    try {
+      return await this.getDatosPerfil();
+    } catch (error) {
+      console.error('Error al refrescar saldos de cuenta', error);
+      return null;
+    }
   }
 
   async getHistorialCompras() {
@@ -57,9 +98,9 @@ export class CuentaService {
   }
 
   /**
- * Obtiene las películas que el usuario ya vio (entradas en estado 'usada' o de funciones pasadas)
- * y adjunta la reseña si el usuario ya la calificó.
- */
+   * Obtiene las películas que el usuario ya vio (entradas en estado 'usada' o de funciones pasadas)
+   * y adjunta la reseña si el usuario ya la calificó.
+   */
   async getMisPeliculasVistas(): Promise<
     Array<{
       id: string;

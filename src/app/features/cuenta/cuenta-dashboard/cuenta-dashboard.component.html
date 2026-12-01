@@ -2,8 +2,9 @@
 
     @if (cargando()) {
 
-    <div class="loading">
-        Cargando tu información...
+    <div class="loading-state" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando tu información...</p>
     </div>
 
     } @else {
@@ -13,126 +14,74 @@
         =============================== -->
     <section class="cuenta-section datos-cuenta">
 
-        <div class="section-header">
+        <div class="cuenta-section-header">
             <span class="section-label">MI PERFIL</span>
-            <h1>Datos de cuenta</h1>
+            <h1 class="cuenta-title">Datos de cuenta</h1>
         </div>
 
         <div class="datos-usuario">
             <div class="dato-principal">
-                <span class="dato-label">Nombre:</span>
+                <span class="dato-label">Nombre</span>
                 <span class="dato-valor">
                     {{ perfil()?.nombre }}
                 </span>
             </div>
 
             <div class="dato-principal">
-                <span class="dato-label">Email:</span>
+                <span class="dato-label">Email</span>
                 <span class="dato-valor">
                     {{ perfil()?.email }}
                 </span>
             </div>
         </div>
 
-        <div class="avisos-navegador-box">
-            <div>
-                <strong>Avisos en el navegador</strong>
-                @switch (avisosNavegador.permiso()) {
-                @case ('granted') {
-                <p class="text-muted">Activados. Recibirás alertas nativas mientras tengas la app abierta.</p>
-                }
-                @case ('denied') {
-                <p class="text-muted">Bloqueados en el navegador. Abrí la configuración del sitio o permisos del
-                    navegador para reactivarlos.</p>
-                }
-                @case ('unsupported') {
-                <p class="text-muted">Este navegador no soporta notificaciones nativas.</p>
-                }
-                @default {
-                <p class="text-muted">Podés activar avisos nativos para turnos de lista de espera, estrenos y
-                    cancelaciones.</p>
-                }
-                }
-            </div>
-
-            @if (avisosNavegador.puedeMostrarBotonActivar()) {
-            <button type="button" class="btn-propuestas" [disabled]="avisosNavegador.solicitando()"
-                (click)="activarAvisos()">
-                Activar avisos
-            </button>
-            }
-        </div>
-
     </section>
-
 
     <!-- ==============================
-             SALDOS
+             PARTICIPACIÓN Y SUGERENCIAS
         =============================== -->
-    <section class="cuenta-section">
-
-        <div class="section-header">
-            <h2>Mis beneficios</h2>
+    <section class="cuenta-section sugerencias-section" id="propuestas-sugerencias">
+        <div class="cuenta-section-header">
+            <span class="section-label">COMUNIDAD</span>
+            <h2 class="cuenta-subtitle">Participación y sugerencias</h2>
         </div>
-
-        <div class="saldos-grid">
-
-            <div class="saldo-card">
-                <div class="saldo-info">
-                    <span class="saldo-label">Puntos acumulados</span>
-
-                    <strong class="saldo-valor">
-                        {{ perfilDatos()?.saldoPuntos || 0 }}
-                    </strong>
-
-                    <span class="saldo-description">
-                        Puntos disponibles
-                    </span>
-                </div>
-            </div>
-
-
-            <div class="saldo-card">
-                <div class="saldo-info">
-                    <span class="saldo-label">Saldo a favor</span>
-
-                    <strong class="saldo-valor">
-                        ${{ perfilDatos()?.saldoCredito || 0 }}
-                    </strong>
-
-                    <span class="saldo-description">
-                        Disponible para futuras compras
-                    </span>
-                </div>
-            </div>
-
+        <div class="card sugerencias-box">
+            <p class="sugerencias-texto">¿Querés ver una película en cartelera que todavía no programamos?</p>
+            <a routerLink="/cuenta/propuestas" class="btn btn-action-primary btn-propuestas">
+                <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>
+                <span>Proponer una película y ver mis sugerencias</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </a>
         </div>
-
     </section>
 
-    <section class="cuenta-section">
-        <div class="section-header">
-            <h2>Participación y sugerencias</h2>
+    <!-- ==============================
+             LISTAS DE ESPERA
+        =============================== -->
+    <section class="cuenta-section espera-section" id="listas-espera">
+        <div class="cuenta-section-header">
+            <span class="section-label">ESPERA</span>
+            <h2 class="cuenta-subtitle">Listas de espera</h2>
         </div>
-        <p>¿Querés ver una película en cartelera que todavía no programamos?</p>
-        <a routerLink="/cuenta/propuestas" class="btn-propuestas">
-            Proponer una película y ver mis sugerencias →
-        </a>
+        <div class="componente-slot">
+            <app-mis-listas-espera />
+        </div>
     </section>
-    <section class="cuenta-section"><app-mis-listas-espera /></section>
 
 
     <!-- ==============================
              HISTORIAL DE PELÍCULAS
         =============================== -->
-    <section class="cuenta-section historial-section">
+    <section class="cuenta-section historial-section" id="historial-peliculas">
 
-        <div class="section-header">
+        <div class="cuenta-section-header">
             <span class="section-label">HISTORIAL DE PELICULAS</span>
+            <h2 class="cuenta-subtitle">Películas vistas</h2>
         </div>
 
-        <!-- Tu componente de historial iría acá -->
-        <app-mis-peliculas></app-mis-peliculas>
+        <div class="componente-slot">
+            <app-mis-peliculas></app-mis-peliculas>
+        </div>
 
     </section>
 
@@ -140,7 +89,15 @@
     <!-- ==============================
              MIS ENTRADAS
         =============================== -->
-    <section class="cuenta-section entradas-section">
-        <app-mis-compras />
+    <section class="cuenta-section entradas-section" id="compras-beneficios">
+        <div class="cuenta-section-header">
+            <span class="section-label">ENTRADAS</span>
+            <h2 class="cuenta-subtitle">Historial y beneficios</h2>
+        </div>
+        <div class="componente-slot">
+            <app-mis-compras />
+        </div>
     </section>
     }
+
+</div>

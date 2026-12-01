@@ -1,12 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ToastService } from '../../../core/services/toast.service';
 import { AdminConfigService, Cupon } from '../services/admin-config.service';
 
 @Component({
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   selector: 'app-admin-config',
   styleUrl: './admin-config.component.css',
   templateUrl: './admin-config.component.html',

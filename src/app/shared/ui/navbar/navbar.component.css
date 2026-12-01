@@ -30,8 +30,9 @@
     font-weight: 900;
     text-decoration: none;
     letter-spacing: -0.5px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    min-height: 44px;
 }
 
 .brand-city {
@@ -45,10 +46,14 @@
 /* Enlaces */
 .nav-links {
     display: flex;
+    align-items: center;
     gap: var(--space-lg);
 }
 
 .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--text-muted);
     text-decoration: none;
     font-weight: 600;
@@ -69,7 +74,7 @@
 .nav-link.active::after {
     content: '';
     position: absolute;
-    bottom: -1.2rem;
+    bottom: 0;
     left: 0;
     width: 100%;
     height: 2px;
@@ -80,6 +85,7 @@
 /* Fidelización y Saldos */
 .ledger-info {
     display: flex;
+    align-items: center;
     gap: var(--space-sm);
     font-size: var(--text-sm);
     font-weight: 600;
@@ -106,11 +112,12 @@
 
 /* Botón de Cuenta (Píldora) */
 .user-account-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
+    min-height: 44px;
     background: var(--bg-surface);
-    padding: 0.4rem 0.4rem 0.4rem var(--space-md);
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
     border-radius: var(--radius-pill);
     border: none;
     color: var(--text-main);
@@ -133,15 +140,15 @@
     align-items: center;
     justify-content: center;
     color: var(--text-inverse);
-    font-weight: bold;
+    font-weight: 700;
     text-transform: uppercase;
+    font-size: var(--text-xs);
 }
 
 /* Estilos del Menú Desplegable */
 .dropdown-menu {
     position: absolute;
     top: 110%;
-    /* Aparece justo debajo del botón */
     right: 0;
     background-color: var(--bg-surface);
     border: 1px solid var(--color-secondary);
@@ -151,13 +158,14 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    /* Para redondear los bordes interiores */
     z-index: 1001;
-    /* Asegura que esté por encima de otros elementos */
 }
 
 .dropdown-item {
-    padding: var(--space-md);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-sm) var(--space-md);
     color: var(--text-main);
     text-decoration: none;
     font-size: var(--text-sm);
@@ -167,7 +175,7 @@
     border: none;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: background-color 0.2s ease;
 }
 
 .dropdown-item:hover {
@@ -183,57 +191,38 @@
     background-color: var(--color-error-bg);
 }
 
-/* Botón Login */
+/* Botón Login (apoyado en .btn y .btn-primary globales) */
 .btn-login {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.65rem 1rem;
-
-    background: var(--color-primary);
-    color: var(--text-main);
-    border: 1px solid var(--color-primary);
-    border-radius: var(--radius-sm);
-
-    font-family: inherit;
-    font-size: var(--text-sm);
     font-weight: 500;
-    text-decoration: none;
-    cursor: pointer;
-
-    transition: border-color 0.2s ease, color 0.2s ease,
-        background-color 0.2s ease;
 }
 
 .btn-login:hover {
-    background-color: var(--color-primary-hover);
-    border-color: var(--color-primary-hover);
-    color: var( --text-inverse);
-}
-
-.btn-login:focus-visible {
-    outline: 2px solid var(--color-primary-hover);
-    outline-offset: 3px;
+    color: var(--text-inverse);
 }
 
 .admin-dropdown-container {
-  position: relative;
+    position: relative;
 }
 
 .admin-dropdown-trigger {
-  background: transparent;
-  border: 1px solid var(--color-secondary);
-  border-radius: var(--radius-sm, 6px);
-  padding: 0.4rem 0.75rem;
-  font: inherit;
-  cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius-sm);
+    padding: var(--space-xs) var(--space-sm);
+    font: inherit;
+    cursor: pointer;
+}
+
+.admin-caret {
+    margin-left: var(--space-xs);
+    font-size: var(--text-xs);
 }
 
 .admin-dropdown-menu {
-  min-width: 225px;
-  right: 0;
-  left: auto;
-  z-index: 60;
+    min-width: 225px;
+    right: 0;
+    left: auto;
+    z-index: 1002;
 }
 
 /* Responsive */
@@ -253,7 +242,6 @@
     }
 
     .user-account-btn {
-        padding: 0.4rem;
+        padding: var(--space-xs);
     }
 }
-

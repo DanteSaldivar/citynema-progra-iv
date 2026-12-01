@@ -1,25 +1,51 @@
-<div class="movie-card">
+<article class="movie-card">
     <div class="poster-wrapper">
         <img class="movie-image" [src]="pelicula().poster_url || 'assets/placeholder.jpg'"
             [alt]="'Póster de ' + pelicula().titulo" />
 
         @if (ventanaPreventa().esPreventa) {
-        <span class="badge-preventa">
-            Preventa{{ ventanaPreventa().porcentajeDescuento > 0 ? ' · ' + ventanaPreventa().porcentajeDescuento + '% OFF' : '' }}
-            · {{ ventanaPreventa().diasRestantes === 1 ? 'Último día' : 'Quedan ' + ventanaPreventa().diasRestantes + ' días' }}
+        <span class="badge badge-info badge-preventa">
+            <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+            <span>
+                Preventa{{ ventanaPreventa().porcentajeDescuento > 0 ? ' · ' + ventanaPreventa().porcentajeDescuento +
+                '% OFF' : '' }}
+                · {{ ventanaPreventa().diasRestantes === 1 ? 'Último día' : 'Quedan ' + ventanaPreventa().diasRestantes
+                + ' días' }}
+            </span>
         </span>
         } @else if (esEstrenoFuturo()) {
-        <span class="badge-estreno">Estreno el {{ fechaEstrenoCorta() }}</span>
+        <span class="badge badge-estreno">Estreno el {{ fechaEstrenoCorta() }}</span>
+        }
+
+        @if (esEstrenoFuturo() && auth.estaAutenticado()) {
+        <button type="button" class="btn btn-sm aviso-corner-btn" [class.aviso-activo]="tieneAlerta()"
+            [class.aviso-inactivo]="!tieneAlerta()" [disabled]="guardandoAlerta()"
+            [attr.aria-label]="tieneAlerta() ? 'Quitar aviso de estreno para ' + pelicula().titulo : 'Avisarme cuando estrene ' + pelicula().titulo"
+            [title]="tieneAlerta() ? 'Aviso activado (Quitar)' : 'Avisarme'" (click)="toggleAlerta($event)">
+            @if (guardandoAlerta()) {
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            <span class="aviso-btn-text">Guardando</span>
+            } @else if (tieneAlerta()) {
+            <i class="fa-solid fa-bell-slash" aria-hidden="true"></i>
+            <span class="aviso-btn-text">Quitar aviso</span>
+            } @else {
+            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            <span class="aviso-btn-text">Avisarme</span>
+            }
+        </button>
         }
     </div>
 
     <div class="movie-details">
-        <h3 class="movie-title">{{ pelicula().titulo }}</h3>
+        <h3 class="movie-title card-title-clamp" [title]="pelicula().titulo">{{ pelicula().titulo }}</h3>
+
+        <hr class="card-divider" />
 
         <div class="movie-info-row">
             @if (!esEstrenoFuturo()) {
             <span class="movie-rating">
-                ⭐ {{ resenas().total > 0 ? resenas().promedio : 'S/C' }}
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                <span>{{ resenas().total > 0 ? resenas().promedio : 'S/C' }}</span>
             </span>
             } @else {
             <span class="movie-release">Estreno el {{ fechaEstrenoCorta() }}</span>
@@ -31,9 +57,10 @@
         </div>
 
         @if (pelicula().generos.length > 0) {
+        <hr class="card-divider" />
         <div class="movie-genres-row">
             @for (g of pelicula().generos; track g.id) {
-            <span class="genre-chip">{{ g.nombre }}</span>
+            <span class="genre-badge card-genero-item" [title]="g.nombre">{{ g.nombre }}</span>
             }
         </div>
         }
@@ -41,23 +68,17 @@
         @if (esEstrenoFuturo()) {
         @if (ventanaPreventa().estado === 'antes_de_apertura' && fechaAperturaCorta(); as apertura) {
         <p class="preventa-note">
-            🎟️ Preventa abre el {{ apertura }}
+            <span>Preventa abre el {{ apertura }}</span>
             @if (pelicula().preventa_pct) {
             <span>({{ pelicula().preventa_pct }}% OFF)</span>
             }
         </p>
         }
-
-        @if (auth.estaAutenticado()) {
-        <button type="button" class="btn buy-tickets-btn" [class.btn-secondary]="tieneAlerta()"
-            [class.btn-primary]="!tieneAlerta()" [disabled]="guardandoAlerta()" (click)="toggleAlerta($event)">
-            {{ guardandoAlerta() ? 'Guardando...' : (tieneAlerta() ? '✓ Aviso activado (Quitar)' : '🔔 Avisarme') }}
-        </button>
-        }
         }
 
         <button type="button" class="btn btn-primary buy-tickets-btn" (click)="comprarEntradas()">
-            {{ ventanaPreventa().esPreventa ? 'Comprar en Preventa' : (esEstrenoFuturo() ? 'Ver Ficha' : 'ComprarEntradas') }}
+            <span>
+                {{ ventanaPreventa().esPreventa ? 'Comprar en preventa' : (esEstrenoFuturo() ? 'Ver Ficha' : 'Comprar entradas') }}</span>
         </button>
     </div>
-</div>
+</article>

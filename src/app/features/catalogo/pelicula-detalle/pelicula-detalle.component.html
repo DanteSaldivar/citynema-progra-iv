@@ -1,6 +1,6 @@
 @if (cargando()) {
 <div class="loading-state">
-    <div class="spinner"></div>
+    <div class="spinner" aria-hidden="true"></div>
     <p>Cargando detalles de la película...</p>
 </div>
 } @else if (errorCarga()) {
@@ -27,7 +27,8 @@
             <div class="meta-box rating-box">
                 <span class="meta-label">Calificación</span>
                 <span class="meta-value">
-                    ⭐ {{ resumenResenas().total > 0 ? resumenResenas().promedio : 'S/C' }}
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    {{ resumenResenas().total > 0 ? resumenResenas().promedio : 'S/C' }}
                 </span>
                 <small class="meta-sub">{{ resumenResenas().total }} reseña(s)</small>
             </div>
@@ -35,7 +36,8 @@
 
         @if (requiereAdulto()) {
         <div class="aviso-clasificacion" role="note">
-            ⚠️ Clasificación {{ etiquetaClasificacion() }}: menores deben ir con un adulto.
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>Clasificación {{ etiquetaClasificacion() }}: menores deben ir con un adulto.</span>
         </div>
         }
     </aside>
@@ -43,15 +45,19 @@
     <!-- COLUMNA DERECHA: Sinopsis, Géneros, Reseñas y Funciones -->
     <main class="right-col">
         <h1 class="movie-title">{{ peli.titulo }}</h1>
+
         @if (ventanaPreventa(); as prev) {
         <div class="preventa-banner-row">
             @if (prev.esPreventa) {
-            <span class="badge-preventa">
-                🎟️ Preventa activa{{ prev.porcentajeDescuento > 0 ? ' · ' + prev.porcentajeDescuento + '% OFF' : '' }}
-                ({{ prev.diasRestantes === 1 ? 'último día' : 'quedan ' + prev.diasRestantes + ' días' }})
+            <span class="badge badge-info badge-preventa">
+                <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+                <span>
+                    Preventa activa{{ prev.porcentajeDescuento > 0 ? ' · ' + prev.porcentajeDescuento + '% OFF' : '' }}
+                    ({{ prev.diasRestantes === 1 ? 'último día' : 'quedan ' + prev.diasRestantes + ' días' }})
+                </span>
             </span>
             } @else if (esEstrenoFuturo()) {
-            <span class="badge-estreno">Estreno el {{ fechaEstrenoCorta() }}</span>
+            <span class="badge badge-estreno">Estreno el {{ fechaEstrenoCorta() }}</span>
             @if (prev.estado === 'antes_de_apertura' && fechaAperturaPreventaCorta(); as apertura) {
             <span class="text-muted">Preventa habilita el {{ apertura }}</span>
             }
@@ -60,12 +66,20 @@
             @if (esEstrenoFuturo() && auth.estaAutenticado()) {
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="guardandoAlertaEstreno()"
                 (click)="toggleAlertaEstreno()">
-                {{ guardandoAlertaEstreno() ? 'Guardando...' : (tieneAlertaEstreno() ? '✓ Aviso activado (Quitar)' :
-                '🔔Avisarme') }}
+                @if (guardandoAlertaEstreno()) {
+                <span>Guardando...</span>
+                } @else if (tieneAlertaEstreno()) {
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                <span>Aviso activado (Quitar)</span>
+                } @else {
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                <span>Avisarme</span>
+                }
             </button>
             }
         </div>
         }
+
         <section class="info-section">
             <h2 class="section-subtitle">Sinopsis</h2>
             <p class="sinopsis-text">{{ peli.sinopsis }}</p>
@@ -75,7 +89,7 @@
         <section class="info-section">
             <div class="generos-row">
                 @for (genero of peli.generos; track genero.id) {
-                <span class="badge-genero">{{ genero.nombre }}</span>
+                <span class="genre-badge">{{ genero.nombre }}</span>
                 }
             </div>
         </section>
@@ -89,7 +103,10 @@
                 <h2 class="section-subtitle">
                     Reseñas del público
                     @if (resumenResenas().total > 0) {
-                    <span>· ⭐ {{ resumenResenas().promedio }} ({{ resumenResenas().total }})</span>
+                    <span class="resumen-inline">
+                        · <i class="fa-solid fa-star" aria-hidden="true"></i> {{ resumenResenas().promedio }} ({{
+                        resumenResenas().total }})
+                    </span>
                     }
                 </h2>
             </div>
@@ -100,14 +117,23 @@
             @if (!editandoResena()) {
             <div class="mi-resenia-card">
                 <div class="resenia-top">
-                    <strong>Tu reseña · ⭐ {{ propia.puntaje }}/5</strong>
+                    <strong class="resenia-autor">
+                        Tu reseña · <i class="fa-solid fa-star" aria-hidden="true"></i> {{ propia.puntaje }}/5
+                    </strong>
                     <div class="mi-resenia-acciones">
-                        <button type="button" class="btn btn-secondary btn-sm" (click)="iniciarEdicionResena()">
-                            Editar
+                        <button type="button" class="btn btn-primary btn-sm btn-editar-resenia"
+                            (click)="iniciarEdicionResena()">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                            <span>Editar</span>
                         </button>
-                        <button type="button" class="btn btn-danger btn-sm" [disabled]="eliminandoResena()"
-                            (click)="confirmarEliminarResena()">
-                            {{ eliminandoResena() ? 'Eliminando...' : 'Eliminar' }}
+                        <button type="button" class="btn btn-danger btn-sm btn-eliminar-resenia"
+                            [disabled]="eliminandoResena()" (click)="confirmarEliminarResena()">
+                            @if (eliminandoResena()) {
+                            <span>Eliminando...</span>
+                            } @else {
+                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            <span>Eliminar</span>
+                            }
                         </button>
                     </div>
                 </div>
@@ -120,7 +146,8 @@
 
             @if (puedeResenar() && editandoResena()) {
             <form class="resenia-form-card" [formGroup]="formResena" (ngSubmit)="enviarResena()">
-                <h3>{{ resenaPropia() ? 'Editar tu reseña' : 'Contanos qué te pareció la película' }}</h3>
+                <h3 class="form-resena-titulo">{{ resenaPropia() ? 'Editar tu reseña' : 'Contanos qué te pareció la
+                    película' }}</h3>
 
                 <div class="estrellas-field">
                     <span id="label-estrellas" class="meta-label">Tu puntuación *</span>
@@ -132,7 +159,7 @@
                             [class.activa]="estrella <= (estrellaHover() || formResena.controls.puntaje.value)"
                             (mouseenter)="estrellaHover.set(estrella)" (mouseleave)="estrellaHover.set(0)"
                             (click)="seleccionarPuntaje(estrella)" (keydown)="manejarTecladoEstrella($event, estrella)">
-                            ★
+                            <i class="fa-solid fa-star" aria-hidden="true"></i>
                         </button>
                         }
                     </div>
@@ -169,16 +196,20 @@
             }
             }
 
-            @if (listaResenas().length === 0) {
-            <p class="text-muted">Todavía no hay reseñas para esta película.</p>
+            @if (resenasPublicasVisibles().length === 0) {
+            @if (!resenaPropia()) {
+            <p class="empty-state">Todavía no hay reseñas para esta película.</p>
+            }
             } @else {
             <div class="resenias-list">
-                @for (r of listaResenas(); track r.id) {
+                @for (r of resenasPublicasVisibles(); track r.id) {
                 <article class="resenia-card">
                     <div class="resenia-top">
-                        <strong>{{ r.autor_nombre }}</strong>
-                        <span class="resenia-score">⭐ {{ r.puntaje }}/5 · {{ formatearFechaResenia(r.created_at)
-                            }}</span>
+                        <strong class="resenia-autor">{{ r.autor_nombre }}</strong>
+                        <span class="resenia-score">
+                            <i class="fa-solid fa-star" aria-hidden="true"></i>
+                            {{ r.puntaje }}/5 · {{ formatearFechaResenia(r.created_at) }}
+                        </span>
                     </div>
                     @if (r.comentario) {
                     <p class="resenia-comentario">{{ r.comentario }}</p>
@@ -227,9 +258,9 @@
                             <div class="precio-bloque">
                                 @if (esFuncionEnPreventa(funcion.inicio) && (ventanaPreventa()?.porcentajeDescuento ??
                                 0) > 0) {
-                                <span class="precio-tachado">{{ funcion.precio_base |
+                                <span class="price-strike">{{ funcion.precio_base |
                                     currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
-                                <span class="precio precio-preventa">{{ precioFuncionVisible(funcion.precio_base,
+                                <span class="precio price-highlight">{{ precioFuncionVisible(funcion.precio_base,
                                     funcion.inicio) | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
                                 } @else {
                                 <span class="precio">{{ funcion.precio_base | currency:'ARS':'symbol-narrow':'1.0-0'
@@ -243,13 +274,14 @@
                                 Verificando...
                             </button>
                             } @else if (funcionesAgotadasMap()[funcion.id]) {
-                            <span class="badge-agotada">Agotada</span>
+                            <span class="badge badge-error badge-agotada">Agotada</span>
                             @if (auth.estaAutenticado()) {
                             @if (misListasEsperaMap()[funcion.id]) {
                             <button type="button" class="btn btn-secondary btn-sm"
                                 [disabled]="procesandoEsperaFuncionId() === funcion.id"
                                 (click)="salirEsperaDesdeFicha(funcion.id)">
-                                ✓ En espera (Salir)
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span>En espera (Salir)</span>
                             </button>
                             } @else {
                             <button type="button" class="btn btn-primary btn-sm"

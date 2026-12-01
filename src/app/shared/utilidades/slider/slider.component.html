@@ -1,16 +1,16 @@
 <div class="slider-wrapper">
     <!-- Flecha izquierda -->
-    <button class="slider-btn prev" type="button" aria-label="Contenido anterior" 
-    (click)="deslizar('izquierda')">
-        ‹
+    <button class="slider-btn prev" type="button" aria-label="Contenido anterior"
+        (click)="deslizar('izquierda')">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
     </button>
     <!-- Contenido que recibe el slider -->
     <div class="slider-track" #slider>
         <ng-content />
     </div>
     <!-- Flecha derecha -->
-    <button class="slider-btn next" type="button" aria-label="Contenido siguiente" 
-    (click)="deslizar('derecha')">
-        ›
+    <button class="slider-btn next" type="button" aria-label="Contenido siguiente"
+        (click)="deslizar('derecha')">
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
     </button>
 </div>

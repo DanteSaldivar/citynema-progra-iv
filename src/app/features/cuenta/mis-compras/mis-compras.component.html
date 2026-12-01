@@ -1,37 +1,44 @@
 <section class="cuenta-compras-page">
-    <header class="page-header">
-        <div>
-            <h1>Mis compras y beneficios</h1>
-            <p class="subtitle">Consultá tus órdenes, entradas QR, saldo de crédito y puntos.</p>
-        </div>
-        <a routerLink="/cuenta/mis-peliculas" class="btn btn-outline">Mis películas</a>
-    </header>
 
     <!-- Tarjetas resumen de Crédito y Puntos -->
     <div class="saldos-grid">
         <div class="card saldo-card">
-            <span class="saldo-label">Crédito disponible</span>
-            <strong class="saldo-valor">
-                {{ saldoCredito() | currency:'ARS':'symbol-narrow':'1.2-2' }}
-            </strong>
-            <button type="button" class="btn btn-sm btn-outline mt-sm"
-                (click)="mostrarHistorialCredito.set(!mostrarHistorialCredito())">
-                {{ mostrarHistorialCredito() ? 'Ocultar movimientos' : 'Ver movimientos de crédito' }}
-            </button>
+            <div class="saldo-cuerpo">
+                <span class="saldo-label">Crédito disponible</span>
+                <strong class="saldo-valor">
+                    {{ saldoCredito() | currency:'ARS':'symbol-narrow':'1.2-2' }}
+                </strong>
+                <small class="text-muted">Usalo como crédito en compras.</small>
+            </div>
+            <div class="saldo-pie">
+                <button type="button" class="btn btn-sm btn-action-primary saldo-btn"
+                    (click)="mostrarHistorialCredito.set(!mostrarHistorialCredito())">
+                    <i class="fa-solid" [class.fa-eye-slash]="mostrarHistorialCredito()"
+                        [class.fa-clock-rotate-left]="!mostrarHistorialCredito()" aria-hidden="true"></i>
+                    <span>{{ mostrarHistorialCredito() ? 'Ocultar movimientos' : 'Ver movimientos de crédito' }}</span>
+                </button>
+            </div>
         </div>
 
         <div class="card saldo-card">
-            <span class="saldo-label">Puntos acumulados</span>
-            <strong class="saldo-valor">{{ saldoPuntos() }} pts</strong>
-            <small class="text-muted mt-sm">Canjeables por entradas y productos.</small>
-            <a routerLink="/cuenta/mis-puntos" class="btn btn-sm btn-outline mt-sm">Canjear puntos y ver vales</a>
+            <div class="saldo-cuerpo">
+                <span class="saldo-label">Puntos acumulados</span>
+                <strong class="saldo-valor">{{ saldoPuntos() }} pts</strong>
+                <small class="text-muted">Canjeables por entradas y productos.</small>
+            </div>
+            <div class="saldo-pie">
+                <a routerLink="/cuenta/mis-puntos" class="btn btn-sm btn-action-primary saldo-btn">
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    <span>Canjear puntos y ver vales</span>
+                </a>
+            </div>
         </div>
     </div>
 
     <!-- Historial de movimientos de crédito -->
     @if (mostrarHistorialCredito()) {
     <div class="card movimientos-card">
-        <h3>Historial de crédito</h3>
+        <h2 class="movimientos-title">Historial de crédito</h2>
         @if (cargandoCredito()) {
         <p class="text-muted">Cargando movimientos...</p>
         } @else if (movimientosCredito().length === 0) {
@@ -39,18 +46,18 @@
         } @else {
         <ul class="movimientos-lista">
             @for (mov of movimientosCredito(); track mov.id) {
-            <li>
-                <div>
-                    <strong>{{ etiquetaOrigenCredito(mov.tipo) }}</strong>
+            <li class="movimiento-item" [class.mov-ingreso]="mov.monto > 0" [class.mov-egreso]="mov.monto < 0">
+                <div class="mov-info">
+                    <strong class="mov-titulo">{{ etiquetaOrigenCredito(mov.tipo) }}</strong>
                     @if (mov.numeroOrden) {
-                    <span> · Orden #{{ mov.numeroOrden }}</span>
+                    <span class="mov-orden"> · Orden #{{ mov.numeroOrden }}</span>
                     }
                     @if (mov.descripcion) {
                     <div class="small-desc">{{ mov.descripcion }}</div>
                     }
                     <div class="small-desc">{{ formatearFechaAR(mov.createdAt) }}</div>
                 </div>
-                <strong [class.monto-positivo]="mov.monto > 0" [class.monto-negativo]="mov.monto < 0">
+                <strong class="mov-monto" [class.monto-positivo]="mov.monto > 0" [class.monto-negativo]="mov.monto < 0">
                     {{ mov.monto > 0 ? '+' : '' }}{{ mov.monto | currency:'ARS':'symbol-narrow':'1.2-2' }}
                 </strong>
             </li>
@@ -62,28 +69,28 @@
 
     <!-- Listado de órdenes -->
     @if (cargando()) {
-    <div class="card estado-box" role="status">Cargando tus compras...</div>
+    <div class="loading-state" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Cargando tus compras...</p>
+    </div>
     } @else if (errorCarga()) {
-    <div class="card estado-box error" role="alert">
+    <div class="alert-error estado-box" role="alert">
         <p>{{ errorCarga() }}</p>
-        <button type="button" class="btn btn-primary mt-sm" (click)="cargarTodo()">Reintentar</button>
+        <button type="button" class="btn btn-action-primary mt-sm" (click)="cargarTodo()">Reintentar</button>
     </div>
     } @else if (ordenes().length === 0) {
-    <div class="card estado-box">
+    <div class="empty-state estado-box">
         <p>Aún no realizaste ninguna compra con esta cuenta.</p>
-        <a routerLink="/cartelera" class="btn btn-primary mt-sm">Explorar cartelera</a>
+        <a routerLink="/cartelera" class="btn btn-action-primary mt-sm">Explorar cartelera</a>
     </div>
     } @else {
     <div class="ordenes-lista">
         @for (orden of ordenes(); track orden.id) {
-        <article class="card orden-card">
+        <article class="card orden-card" [class.orden-pagada]="orden.estado === estadosOrden.PAGADA"
+            [class.orden-cancelada]="orden.estado === estadosOrden.CANCELADA">
             <div class="orden-top">
-                <div>
+                <div class="orden-identidad">
                     <span class="orden-num">Orden #{{ orden.numero }}</span>
-                    <span class="badge" [class.badge-ok]="orden.estado === estadosOrden.PAGADA"
-                        [class.badge-cancel]="orden.estado === estadosOrden.CANCELADA">
-                        {{ etiquetaEstadoOrden(orden) }}
-                    </span>
                     <div class="small-desc">Comprada el {{ formatearFechaAR(orden.createdAt) }}</div>
                 </div>
 
@@ -100,18 +107,21 @@
             </div>
 
             <div class="orden-acciones">
-                <button type="button" class="btn btn-sm btn-outline" (click)="toggleDetalle(orden.id)">
-                    {{ ordenExpandidaId() === orden.id ? 'Ocultar detalle' : 'Ver detalle' }}
+                <button type="button" class="btn btn-sm btn-action-primary" (click)="toggleDetalle(orden.id)">
+                    <i class="fa-solid" [class.fa-eye-slash]="ordenExpandidaId() === orden.id"
+                        [class.fa-list-ul]="ordenExpandidaId() !== orden.id" aria-hidden="true"></i>
+                    <span>{{ ordenExpandidaId() === orden.id ? 'Ocultar detalle' : 'Ver detalle' }}</span>
                 </button>
 
                 @if (orden.estado === estadosOrden.PAGADA) {
-                <button type="button" class="btn btn-sm btn-primary" [disabled]="descargandoOrdenId() === orden.id"
-                    (click)="descargarPdf(orden)">
-                    {{ descargandoOrdenId() === orden.id ? 'Generando PDF...' : '⬇ Descargar PDF / QR' }}
+                <button type="button" class="btn btn-sm btn-action-primary"
+                    [disabled]="descargandoOrdenId() === orden.id" (click)="descargarPdf(orden)">
+                    <i class="fa-solid fa-download" aria-hidden="true"></i>
+                    <span>{{ descargandoOrdenId() === orden.id ? 'Generando PDF...' : 'Descargar PDF / QR' }}</span>
                 </button>
 
                 @let evalCanc = evaluarCancelacion(orden);
-                <button type="button" class="btn btn-sm btn-danger-outline"
+                <button type="button" class="btn btn-sm btn-action-danger"
                     [disabled]="!evalCanc.elegible || cancelandoOrdenId() === orden.id"
                     [title]="evalCanc.motivoNoElegible ?? 'Cancelar compra y recibir crédito en cuenta'"
                     (click)="solicitarCancelacion(orden)">
@@ -129,17 +139,17 @@
 
             @if (ordenExpandidaId() === orden.id) {
             <div class="orden-detalle">
-                <h4>Entradas ({{ orden.entradas.length }})</h4>
+                <h3 class="detalle-subtitulo">Entradas ({{ orden.entradas.length }})</h3>
                 <ul class="detalle-items">
                     @for (ent of orden.entradas; track ent.id) {
-                    <li>
-                        <span>
+                    <li class="detalle-fila">
+                        <span class="detalle-item-info">
                             Butaca <strong>{{ ent.butacaEtiqueta }}</strong> ({{ ent.tipoButaca | uppercase }})
                             @if (ent.esPreventa) {
-                            <small> · Preventa</small>
+                            <small class="detalle-tag"> · Preventa</small>
                             }
                         </span>
-                        <span>
+                        <span class="detalle-item-precio">
                             {{ ent.precio | currency:'ARS':'symbol-narrow':'1.0-0' }} ·
                             <strong>{{ etiquetaEstadoEntrada(ent.estado) }}</strong>
                         </span>
@@ -148,24 +158,25 @@
                 </ul>
 
                 @if (orden.tieneCandy) {
-                <h4 class="mt-sm">
-                    Candy Bar ·
-                    <span class="badge" [class.badge-ok]="orden.candyEstado === estadosCandy.ENTREGADO">
-                        {{ orden.candyEstado === estadosCandy.ENTREGADO ? 'Entregado' : 'Pendiente de retiro' }}
+                <h3 class="detalle-subtitulo detalle-subtitulo-candy">
+                    <span>Candy Bar</span>
+                    <span class="badge" [class.badge-success]="orden.candyEstado === estadosCandy.ENTREGADO">
+                        {{ orden.candyEstado === estadosCandy.ENTREGADO ? 'Entregado' : 'Pendiente o cancelado' }}
                     </span>
-                </h4>
+                </h3>
                 <ul class="detalle-items">
                     @for (c of orden.candyItems; track c.id) {
-                    <li>
-                        <span>{{ c.cantidad }}x {{ c.nombre }}</span>
-                        <span>{{ c.precioUnitario * c.cantidad | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                    <li class="detalle-fila">
+                        <span class="detalle-item-info">{{ c.cantidad }}x {{ c.nombre }}</span>
+                        <span class="detalle-item-precio">{{ c.precioUnitario * c.cantidad |
+                            currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
                     </li>
                     }
                 </ul>
                 }
 
                 @if (orden.descuentoCupon > 0 || orden.creditoAplicado > 0) {
-                <div class="descuentos-resumen mt-sm">
+                <div class="descuentos-resumen">
                     @if (orden.descuentoCupon > 0) {
                     <div>Descuento cupón: −{{ orden.descuentoCupon | currency:'ARS':'symbol-narrow':'1.2-2' }}</div>
                     }
@@ -182,13 +193,13 @@
 
     <!-- Paginación -->
     @if (totalPaginas() > 1) {
-    <nav class="paginacion" aria-label="Paginación de compras">
-        <button type="button" class="btn btn-sm btn-outline" [disabled]="pagina() <= 1"
+    <nav class="pagination" aria-label="Paginación de compras">
+        <button type="button" class="btn btn-sm btn-secondary paginacion-btn" [disabled]="pagina() <= 1"
             (click)="cambiarPagina(pagina() - 1)">
             Anterior
         </button>
-        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
-        <button type="button" class="btn btn-sm btn-outline" [disabled]="pagina() >= totalPaginas()"
+        <span class="paginacion-info">Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" class="btn btn-sm btn-secondary paginacion-btn" [disabled]="pagina() >= totalPaginas()"
             (click)="cambiarPagina(pagina() + 1)">
             Siguiente
         </button>
@@ -201,11 +212,11 @@
     @let evalTarget = evaluarCancelacion(target);
     <div class="modal-backdrop" (click)="cerrarModalCancelacion()">
         <div class="card modal-card" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
-            <h3>Confirmar cancelación · Orden #{{ target.numero }}</h3>
-            <p class="mt-sm">
+            <h2 class="modal-title">Confirmar cancelación · Orden #{{ target.numero }}</h2>
+            <p class="mt-sm modal-texto">
                 Vas a cancelar tu compra para <strong>{{ target.peliculaTitulo }}</strong>.
             </p>
-            <div class="aviso-credito mt-sm">
+            <div class="alert-warning aviso-credito mt-sm">
                 <p>
                     <strong>Monto a acreditar en tu cuenta:</strong>
                     {{ evalTarget.montoACreditar | currency:'ARS':'symbol-narrow':'1.2-2' }}
@@ -216,19 +227,22 @@
                     </small>
                     }
                 </p>
-                <p class="mt-sm">
-                    ⚠️ <strong>Importante:</strong> No se realiza devolución de dinero; el importe queda
-                    disponible únicamente como crédito en tu cuenta de cityNema y se revertirán los puntos
-                    sumados por esta compra.
+                <p class="mt-sm aviso-legal">
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>
+                        <strong>Importante:</strong> No se realiza devolución de dinero; el importe queda
+                        disponible únicamente como crédito en tu cuenta de cityNema y se revertirán los puntos
+                        sumados por esta compra.
+                    </span>
                 </p>
             </div>
 
             <div class="modal-actions mt-sm">
-                <button type="button" class="btn btn-outline" [disabled]="cancelandoOrdenId() !== null"
+                <button type="button" class="btn btn-secondary" [disabled]="cancelandoOrdenId() !== null"
                     (click)="cerrarModalCancelacion()">
                     Volver
                 </button>
-                <button type="button" class="btn btn-primary" [disabled]="cancelandoOrdenId() !== null"
+                <button type="button" class="btn btn-action-primary" [disabled]="cancelandoOrdenId() !== null"
                     (click)="confirmarCancelacion()">
                     {{ cancelandoOrdenId() ? 'Cancelando orden...' : 'Sí, cancelar y acreditar' }}
                 </button>

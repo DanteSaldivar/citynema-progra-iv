@@ -71,6 +71,12 @@ export class ListaEsperaService implements OnDestroy {
     return Number.isFinite(num) && num > 0 ? num : 15;
   }
 
+  private esFuncionVigente(inicioIso: string | null | undefined, ahoraMs = Date.now()): boolean {
+    if (!inicioIso) return false;
+    const inicioMs = new Date(inicioIso).getTime();
+    return Number.isFinite(inicioMs) && inicioMs > ahoraMs;
+  }
+
   /**
    * Calcula las butacas libres reales de una función (capacidad activa - entradas 'valida'/'usada' - reservas vigentes).
    */
@@ -137,7 +143,7 @@ export class ListaEsperaService implements OnDestroy {
   }
 
   /**
-   * RN-X4: Vence por consulta (UPDATE condicional) todos los turnos 'notificado'
+   * Vence por consulta (UPDATE condicional) todos los turnos 'notificado'
    * cuyo expira_at ya pasó, sin usar procesos en segundo plano.
    */
   async vencerTurnosExpirados(funcionId?: string): Promise<void> {
@@ -194,7 +200,6 @@ export class ListaEsperaService implements OnDestroy {
   }
 
   /**
-   * RF-ESP-03 / RF-ESP-04 / RN-X3 / RN-X4:
    * Reclama el turno de 15 minutos desde la sesión del usuario en espera cuando:
    * - La función sigue programada y tiene butacas libres > turnos activos vigentes.
    * - El usuario actual es el PRIMERO elegible en cola según created_at (ignorando turnos vencidos,
@@ -564,9 +569,11 @@ export class ListaEsperaService implements OnDestroy {
     const filas = (data ?? []) as any[];
     const resultados: MiListaEsperaDetalle[] = [];
 
+    const ahoraMs = Date.now();
     for (const row of filas) {
       const fn = row.funciones;
       if (!fn || fn.estado !== ESTADOS_FUNCION.PROGRAMADA) continue;
+      if (!this.esFuncionVigente(fn.inicio, ahoraMs)) continue;
 
       const { count } = await this.supabase.client
         .from('lista_espera')
@@ -619,7 +626,7 @@ export class ListaEsperaService implements OnDestroy {
   }
 
   /**
-   * RF-ESP-06: Resumen administrativo de personas en espera por función (venciendo turnos expirados al consultar).
+   * Resumen administrativo de personas en espera por función (venciendo turnos expirados al consultar).
    */
   async listarResumenAdmin(): Promise<Result<ResumenEsperaAdminItem[]>> {
     await this.vencerTurnosExpirados();
@@ -646,10 +653,11 @@ export class ListaEsperaService implements OnDestroy {
     }
 
     const agrupado = new Map<string, ResumenEsperaAdminItem>();
-
+    const ahoraMs = Date.now();
     for (const row of (data ?? []) as any[]) {
       const fn = row.funciones;
       if (!fn || fn.estado !== ESTADOS_FUNCION.PROGRAMADA) continue;
+      if (!this.esFuncionVigente(fn.inicio, ahoraMs)) continue;
 
       const fId = String(row.funcion_id);
       let item = agrupado.get(fId);

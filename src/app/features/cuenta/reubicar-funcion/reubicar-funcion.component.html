@@ -1,16 +1,16 @@
 <section class="reubicar-page">
     <header class="page-header">
         <div>
-            <h1>Reubicación por función cancelada</h1>
+            <h1 class="reubicar-title">Reubicación por función cancelada</h1>
             <p class="subtitle">
                 Elegí otro horario disponible de la misma película y aboná usando tu crédito en cuenta.
             </p>
         </div>
-        <a routerLink="/cuenta/mis-compras" class="btn btn-outline">Ver mis compras</a>
+        <a routerLink="/cuenta" fragment="compras-beneficios" class="btn btn-secondary header-btn">Ver mis compras</a>
     </header>
 
     <div class="card credito-banner">
-        <div>
+        <div class="banner-info">
             <span class="banner-lbl">Tu crédito disponible en cuenta</span>
             <strong class="banner-monto">
                 {{ saldoCredito() | currency:'ARS':'symbol-narrow':'1.2-2' }}
@@ -27,11 +27,14 @@
     </div>
 
     @if (cargando()) {
-    <div class="card estado-box" role="status">Buscando funciones alternativas...</div>
+    <div class="loading-state estado-box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Buscando funciones alternativas...</p>
+    </div>
     } @else if (errorCarga()) {
-    <div class="card estado-box error" role="alert">
+    <div class="alert-error estado-box error" role="alert">
         <p>{{ errorCarga() }}</p>
-        <a routerLink="/catalogo" class="btn btn-primary mt-sm">Explorar cartelera</a>
+        <a routerLink="/catalogo" class="btn btn-action-primary mt-sm">Explorar cartelera</a>
     </div>
     } @else if (pelicula(); as peli) {
     <article class="card pelicula-resumen">
@@ -39,21 +42,21 @@
         <img [src]="peli.poster_url" [alt]="peli.titulo" class="poster-thumb" />
         }
         <div class="pelicula-info">
-            <h2>{{ peli.titulo }}</h2>
-            <p class="text-muted">{{ peli.duracion_min }} min</p>
+            <h2 class="pelicula-titulo">{{ peli.titulo }}</h2>
+            <p class="pelicula-duracion">{{ peli.duracion_min }} min</p>
         </div>
     </article>
 
     @if (funcionesDisponibles().length === 0) {
-    <div class="card estado-box empty-alternativas">
-        <h3>No hay otras funciones programadas para "{{ peli.titulo }}"</h3>
-        <p>
+    <div class="empty-state card estado-box empty-alternativas">
+        <h3 class="empty-titulo">No hay otras funciones programadas para "{{ peli.titulo }}"</h3>
+        <p class="empty-descripcion">
             Tu saldo de <strong>{{ saldoCredito() | currency:'ARS':'symbol-narrow':'1.2-2' }}</strong>
             queda guardado en tu cuenta para usarlo en cualquier otra película de la cartelera.
         </p>
         <div class="acciones-empty">
-            <a routerLink="/catalogo" class="btn btn-primary">Ver cartelera completa</a>
-            <a routerLink="/cuenta/mis-compras" class="btn btn-outline">Ir a mis compras</a>
+            <a routerLink="/catalogo" class="btn btn-action-primary">Ver cartelera completa</a>
+            <a routerLink="/cuenta/mis-compras" class="btn btn-secondary">Ir a mis compras</a>
         </div>
     </div>
     } @else {
@@ -65,8 +68,8 @@
                 <strong class="funcion-fecha">{{ formatearInicio(fn.inicio) }}</strong>
                 <span class="funcion-sala">{{ fn.sala_nombre }}</span>
                 <div class="funcion-tags">
-                    <span class="tag">{{ fn.formato }}</span>
-                    <span class="tag">{{ etiquetaIdioma(fn.idioma) }}</span>
+                    <span class="badge tag">{{ fn.formato }}</span>
+                    <span class="badge tag">{{ etiquetaIdioma(fn.idioma) }}</span>
                 </div>
             </div>
 
@@ -77,7 +80,7 @@
                         {{ fn.precio_base | currency:'ARS':'symbol-narrow':'1.0-0' }}
                     </strong>
                 </div>
-                <button type="button" class="btn btn-primary" (click)="elegirFuncion(fn)">
+                <button type="button" class="btn btn-action-primary funcion-btn" (click)="elegirFuncion(fn)">
                     Elegir butacas
                 </button>
             </div>

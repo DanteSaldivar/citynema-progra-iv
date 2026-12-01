@@ -11,6 +11,7 @@ import { traducirError } from '../../core/utils/errores';
 import { edadEn } from '../../core/utils/fechas';
 import { ReservasService } from './reserva.service';
 import { ListaEsperaService } from '../../core/services/lista-espera.service';
+import { CuentaService } from '../cuenta/cuenta.service';
 
 export type CodigoErrorCompra = | 'BUTACA_OCUPADA' | 'HOLD_EXPIRADO' | 'TOTAL_MODIFICADO' | 'EDAD_INSUFICIENTE' | 'VALE_YA_USADO' | 'VALIDACION';
 
@@ -43,6 +44,7 @@ export class ComprasService {
   private readonly cuponesService = inject(CuponesService);
   private readonly creditosService = inject(CreditosService);
   private readonly reservasService = inject(ReservasService);
+  private readonly cuentaService = inject(CuentaService);
 
     private readonly listaEsperaService = inject(ListaEsperaService);
 
@@ -460,6 +462,9 @@ async confirmarCompra(params: ParamsConfirmarCompra): Promise<ResultadoConfirmar
           orden_id: ordenId,
           descripcion: `Puntos ganados por orden #${numeroOrden}`,
         });
+      }
+      if (userId) {
+        await this.cuentaService.refrescarSaldos();
       }
 
       // Paso 8.9: Liberar reservas temporales de butacas

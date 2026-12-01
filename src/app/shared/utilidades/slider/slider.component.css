@@ -1,80 +1,79 @@
-
 .slider-wrapper {
     position: relative;
     display: flex;
     align-items: center;
     width: 100%;
+    min-width: 0;
 }
 
 .slider-track {
-    display: flex;
-    gap: var(--space-md);
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
+  display: flex;
+  gap: var(--space-md);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 
-    padding: 0.5rem 3rem 1rem;
-    box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
 
-    scroll-padding-left: 3rem;
-    scroll-padding-right: 3rem;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  padding: var(--space-xs) 0 var(--space-md);
+  scroll-padding-left: 0;
+  scroll-padding-right: 0;
 }
 
 .slider-track::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
-
-
-/* Botones */
-
 .slider-btn {
     position: absolute;
-
     top: 50%;
     transform: translateY(-50%);
-
     z-index: 5;
-
-    width: 42px;
-    height: 42px;
-
-    display: flex;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 50%;
-
-    background: rgba(20, 17, 30, 0.85);
-
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-surface);
     color: var(--text-main);
-
-    font-size: 2rem;
-    line-height: 1;
-
+    font-size: var(--text-lg);
     cursor: pointer;
-
-    backdrop-filter: blur(8px);
-
-    transition:
-        background 0.2s ease,
-        transform 0.2s ease,
-        border-color 0.2s ease;
+    box-shadow: var(--shadow-md);
+    transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 
-.slider-btn:hover {
-    background: var(--color-primary);
+.slider-btn:hover:not(:disabled) {
+    background-color: var(--color-primary);
     border-color: var(--color-primary);
-
-    transform: translateY(-50%) scale(1.08);
+    color: var(--text-inverse);
+    transform: translateY(-50%) scale(1.06);
 }
 
 .slider-btn.prev {
-    left: 0;
+    left: var(--space-xs);
 }
 
 .slider-btn.next {
-    right: 0;
+    right: var(--space-xs);
+}
+
+@media (max-width: 480px) {
+    .slider-track {
+        padding: var(--space-xs) var(--space-md) var(--space-md);
+        scroll-padding-left: var(--space-md);
+        scroll-padding-right: var(--space-md);
+    }
+
+    .slider-btn {
+        width: 44px;
+        height: 44px;
+    }
 }

@@ -15,7 +15,7 @@ export interface RegistroAuditoriaInput {
   datos_despues?: Json | null;
 }
 
-export type FiltroRolAuditoria = 'todos' | 'admin' | 'empleado';
+export type FiltroRolAuditoria = 'todos' | 'admin' | 'empleado' | 'cliente';
 
 export interface FiltroAuditoriaAdmin {
   rolActor?: FiltroRolAuditoria;
@@ -67,6 +67,7 @@ interface ProfileResumenRow {
 const ETIQUETAS_ROL_AUDITORIA: Record<string, string> = {
   admin: 'Administrador',
   empleado: 'Empleado',
+  cliente: 'Cliente',
 };
 
 @Injectable({
@@ -104,7 +105,7 @@ export class AuditService {
 
   /**
    * RF-ADM-10 / RN-19: Lista registros de audit_log paginados con range(), orden estable
-   * (created_at DESC, id DESC), filtro por rol operativo (admin/empleado) y fechas AR.
+   * (created_at DESC, id DESC), filtro por rol (admin/empleado/cliente) y fechas AR.
    *
    * NOTA RLS (Punto 11): Actualmente la política SELECT de `audit_log` en Postgres habilita
    * lectura únicamente al rol `admin`. Si en el Anexo de roles personalizados se otorga el
@@ -159,7 +160,9 @@ export class AuditService {
       .order('id', { ascending: false })
       .range(desde, hasta);
 
-    if (filtro.rolActor && filtro.rolActor !== 'todos') {
+    if (filtro.rolActor === 'cliente') {
+      query = query.is('actor_rol', null);
+    } else if (filtro.rolActor && filtro.rolActor !== 'todos') {
       query = query.eq('actor_rol', filtro.rolActor);
     }
     if (actorIdsFiltrados) {
@@ -200,14 +203,15 @@ export class AuditService {
         ? 'Sistema'
         : mapaPerfiles.get(row.actor_id) ?? row.actor_id;
 
-      const rolClave = row.actor_rol ?? '';
+      const rolNormalizado = row.actor_rol ?? (row.actor_id ? 'cliente' : '');
 
       return {
         id: row.id,
         actorId: row.actor_id,
         actorNombre,
-        actorRol: rolClave || '—',
-        actorRolEtiqueta: ETIQUETAS_ROL_AUDITORIA[rolClave] ?? (rolClave || 'Sistema'),
+        actorRol: rolNormalizado || '—',
+        actorRolEtiqueta:
+          ETIQUETAS_ROL_AUDITORIA[rolNormalizado] ?? (rolNormalizado || 'Sistema'),
         accion: row.accion,
         accionEtiqueta: this.formatearAccion(row.accion),
         entidad: row.entidad,
@@ -223,7 +227,7 @@ export class AuditService {
     });
   }
 
-  private formatearAccion( accion: string): string {
+  private formatearAccion(accion: string): string {
     if (ACCION_AUDITORIA_ETIQUETAS[accion]) {
       return ACCION_AUDITORIA_ETIQUETAS[accion];
     }
@@ -238,8 +242,8 @@ export class AuditService {
         : null;
     const despues =
       row.datos_despues &&
-      typeof row.datos_despues === 'object' &&
-      !Array.isArray(row.datos_despues)
+        typeof row.datos_despues === 'object' &&
+        !Array.isArray(row.datos_despues)
         ? (row.datos_despues as Record<string, unknown>)
         : null;
 
