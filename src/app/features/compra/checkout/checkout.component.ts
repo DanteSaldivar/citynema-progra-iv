@@ -152,6 +152,16 @@ export class CheckoutComponent implements OnInit {
 
   readonly maximoCreditoAplicable = computed(() => redondearMoneda(Math.min(this.saldoCredito(), this.desglose().totalTrasCupon)));
   readonly esPeliculaMas18 = computed<boolean>(() => (this.pelicula()?.clasificacion ?? '').toLowerCase() === CLASIFICACIONES.MAS_18);
+  readonly edadMinimaRequerida = computed<number>(() => {
+    const clasif = String(this.pelicula()?.clasificacion ?? '').trim().toLowerCase();
+    if (clasif === '18' || clasif === String(CLASIFICACIONES.MAS_18).toLowerCase()) {
+      return 18;
+    }
+    if (clasif === '13' || clasif === '+13' || clasif === 'pg-13') {
+      return 13;
+    }
+    return 0;
+  });
 
   readonly puedeConfirmar = computed<boolean>(() => {
     if (this.comprasService.confirmando()) return false;
@@ -160,7 +170,7 @@ export class CheckoutComponent implements OnInit {
 
     if (!this.usuarioContexto()) {
       if (!this.emailInvitadoValido()) return false;
-      if (this.esPeliculaMas18() && !this.fechaNacimientoInvitado()) return false;
+      if (this.edadMinimaRequerida() > 0 && !this.fechaNacimientoInvitado()) return false;
     }
 
     return true;
@@ -323,10 +333,15 @@ export class CheckoutComponent implements OnInit {
     this.mensajeError.set(null);
     const usr = this.usuarioContexto();
 
-    if (this.esPeliculaMas18()) {
+    const edadMin = this.edadMinimaRequerida();
+    if (edadMin > 0) {
       const fechaNac = usr ? usr.fechaNacimiento : this.fechaNacimientoInvitado();
-      if (!fechaNac || edadEn(fechaNac) < 18) {
-        this.modalBloqueoEdad.set(true);
+      if (!fechaNac || edadEn(fechaNac) < edadMin) {
+        if (edadMin >= 18) {
+          this.modalBloqueoEdad.set(true);
+        } else {
+          this.mensajeError.set(`Esta película requiere tener al menos ${edadMin} años.`);
+        }
         return;
       }
     }

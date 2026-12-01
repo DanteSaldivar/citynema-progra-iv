@@ -1,0 +1,67 @@
+@if (modalService.activo(); as cfg) {
+<app-modal [titulo]="cfg.titulo" (cerrar)="cancelar(cfg)">
+    <div class="host-modal-body">
+        <h2 class="host-modal-titulo">{{ cfg.titulo }}</h2>
+
+        @if (cfg.mensaje) {
+        <p class="host-modal-mensaje">{{ cfg.mensaje }}</p>
+        }
+
+        @if (cfg.tipo === 'formulario' && cfg.campos?.length) {
+        <form class="host-modal-form" (ngSubmit)="confirmar(cfg)">
+            @for (campo of cfg.campos; track campo.clave) {
+            <div class="form-group host-modal-campo">
+                <label [for]="'host-campo-' + campo.clave">
+                    {{ campo.etiqueta }}{{ campo.requerido ? ' *' : '' }}
+                </label>
+
+                @if (campo.tipo === 'textarea') {
+                <textarea [id]="'host-campo-' + campo.clave" class="input-control input-ctrl" rows="3"
+                    [placeholder]="campo.placeholder ?? ''" [ngModel]="valoresFormulario()[campo.clave] ?? ''"
+                    (ngModelChange)="actualizarCampo(campo.clave, $event)" [name]="campo.clave"></textarea>
+                } @else if (campo.tipo === 'select') {
+                <select [id]="'host-campo-' + campo.clave" class="input-control input-ctrl"
+                    [ngModel]="valoresFormulario()[campo.clave] ?? ''"
+                    (ngModelChange)="actualizarCampo(campo.clave, $event)" [name]="campo.clave">
+                    <option value="">Seleccionar...</option>
+                    @for (op of campo.opciones ?? []; track op.valor) {
+                    <option [value]="op.valor">{{ op.etiqueta }}</option>
+                    }
+                </select>
+                } @else {
+                <input [id]="'host-campo-' + campo.clave" [type]="campo.tipo" class="input-control input-ctrl"
+                    [placeholder]="campo.placeholder ?? ''" [ngModel]="valoresFormulario()[campo.clave] ?? ''"
+                    (ngModelChange)="actualizarCampo(campo.clave, $event)" [name]="campo.clave" />
+                }
+            </div>
+            }
+
+            @if (errorValidacion()) {
+            <p class="alert-error host-modal-error" role="alert">{{ errorValidacion() }}</p>
+            }
+
+            <footer class="modal-actions host-modal-footer">
+                <button type="button" class="btn btn-secondary host-modal-btn" (click)="cancelar(cfg)">
+                    {{ cfg.textoCancelar || 'Cancelar' }}
+                </button>
+                <button type="submit" class="btn btn-action-primary host-modal-btn">
+                    {{ cfg.textoConfirmar || 'Guardar' }}
+                </button>
+            </footer>
+        </form>
+        } @else {
+        <footer class="modal-actions host-modal-footer">
+            @if (cfg.tipo === 'confirmar') {
+            <button type="button" class="btn btn-secondary host-modal-btn" (click)="cancelar(cfg)">
+                {{ cfg.textoCancelar || 'Cancelar' }}
+            </button>
+            }
+            <button type="button" class="btn host-modal-btn" [class.btn-action-danger]="cfg.peligroso"
+                [class.btn-action-primary]="!cfg.peligroso" (click)="confirmar(cfg)">
+                {{ cfg.textoConfirmar || (cfg.tipo === 'informar' ? 'Entendido' : 'Confirmar') }}
+            </button>
+        </footer>
+        }
+    </div>
+</app-modal>
+}

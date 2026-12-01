@@ -231,9 +231,9 @@
             <p class="text-error mt-sm">Ingresá un correo electrónico válido.</p>
             }
 
-            @if (esPeliculaMas18()) {
+            @if (edadMinimaRequerida() > 0) {
             <div class="mt-sm">
-                <label class="small-label">Fecha de nacimiento (película +18) *</label>
+                <label class="small-label">Fecha de nacimiento (película +{{ edadMinimaRequerida() }}) *</label>
                 <app-fecha-hora-select [mostrarHora]="false" [fechaMinima]="fechaMinimaNacimiento"
                     [fechaMaxima]="hoyDate" (valorCambio)="alCambiarFechaNacimientoInvitado($event)" />
             </div>
